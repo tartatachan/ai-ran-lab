@@ -1,4 +1,4 @@
-// AI-RAN Lab S8-A, CPU framer. All ticks are complex sample indices.
+// AI-RAN Lab S8-A, private CPU adapter. All ticks are complex sample indices.
 // A single owner drains reads sequentially. emit() is synchronous and borrows frame.
 #pragma once
 #include <algorithm>
@@ -118,5 +118,34 @@ struct Framer {
         }
         return true;
     }
+};
+
+struct Estimate {
+    double cp, half, pilot, raw_hz, hz, noise, shift, peak, ratio;
+};
+struct Row {
+    I index, status, segment, reset, target, first, last, sample_end, start, synced, ready, cpu;
+    I nms, bp, crc, front_ns;
+    Estimate fit;
+    uint8_t llr[32], payload[32];
+};
+struct Summary {
+    I t0, stream_ns, cpu_ns, cold_ns, completed;
+    Stats stat;
+};
+
+class Sync {
+    struct Impl;
+    Impl *s;
+public:
+    explicit Sync(const float *pilots);
+    ~Sync();
+    Sync(const Sync &)=delete;
+    Sync &operator=(const Sync &)=delete;
+    void reset();
+    // Input = size CF32, output = span CF32. Reference fields are only for
+    // aligned/oracle. autonomous acquisition receives neither timing nor CFO.
+    bool run(const float *x, Mode mode, int offset, int hz, int slot, float noise,
+             float *out, Estimate &fit);
 };
 } // namespace s8a

@@ -1,0 +1,15 @@
+Clean reference: 324/324 exact payloads
+Test seed 301 | 324 arrivals | unpaced CPU replay
+path          synced primary retries rescued CRC_OK exact
+first           324    236      0      0    236    236
+cnn             324    248      0      0    248    248
+transformer     324    201      0      0    201    201
+table           324    236     11      8    244    244
+quadratic       324    236     11      8    244    244
+mlp             324    236     11      8    244    244
+Single-user MAC | 324 slots | modeled service | paired observations
+load   heads    arrivals local requests repeat exact
+gaps   table      292      0     32     32    252
+gaps   mlp        292      1     32     32    253
+full   table      324      0      0      0    244
+full   mlp        324      3      1      1    245

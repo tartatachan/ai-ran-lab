@@ -1,14 +1,18 @@
 # Sources and licensing
 
-AI-RAN Lab · 0.1 preview · Project license pending
+AI-RAN Lab produced the source, diagrams, synthetic fixtures and simulation summary in this 0.2 review candidate. A project license has not been selected. The dependency licenses below apply to their respective packages.
 
-| Files | Source | Changes |
+| Component | AI-RAN Lab source | Adaptation for this package |
 | --- | --- | --- |
-| Interpolation kernel and test | AI-RAN Lab M1 | Unchanged |
-| Framer, resampler, window and test | AI-RAN Lab S8 and grant window | Framer extraction, include paths |
-| Retry policy and test | AI-RAN Lab local retry study | Input notes, include paths, quadratic checks |
-| Diagrams | AI-RAN Lab receiver design | English labels, simplified layout |
-| Simulation summary | AI-RAN Lab CPU window replication | Aggregates only |
-| Demo, build and documentation | AI-RAN Lab 0.1 | New |
+| Interpolation, resampling, synchronization | M1 and S8-A through S8-C | Memory input and fixed-grant stream framing |
+| Conventional PHY and LDPC | S4 through S6-B | Standalone CPU build with a scalar path and optional Arm NEON |
+| CNN and Transformer | Joint channel estimation and S7 transfer | Seeded training, parameter export and native parity checks |
+| Local retries | Loop 1–5 and retry admission study | Shared correction rule, regenerated training labels and a fixed budget |
+| MAC and HARQ | 3A–3E | Decision kernels, merged slot fields and a paired-observation 3C driver |
+| Asynchronous decisions | A1–A4 | Standalone examples with synthetic parameters for timing, forecasts and fallback |
+| Diagrams and results | 0.1 preview and earlier CPU window simulation | English SVGs and aggregate counts |
+| Integration and tests | 0.2 preview | C++ bridge, Python drivers, seeded examples and regression checks |
 
-Build dependencies include C11, C++17, Make, diff and optional Arm NEON compiler intrinsics. No third-party code or trained models are bundled.
+The native targets use the host C and C++ standard libraries, thread and clock APIs, Make and diff. Python replay uses NumPy 2.4.6, SciPy 1.17.1, PyTorch 2.14.1 and Sionna no-RT 2.2.1. The [dependency lock](locks/macos-arm64-cp311.txt) pins versions and distribution hashes. The [notice inventory](locks/m1-licenses.json) records upstream package URLs, license metadata and notice hashes for the tested environment.
+
+Sionna generates the transmitter, parity-check graph and bit mapping at runtime. This package ships no third-party library binaries, raw IQ, trained weights, radio configuration or FPGA IP.

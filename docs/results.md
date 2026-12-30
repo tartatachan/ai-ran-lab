@@ -1,6 +1,6 @@
-# Full receiver · CPU simulation
+# Earlier full-receiver CPU simulation
 
-Single user · Synthetic IQ · 3 batches · 108 trajectories · 34,992 distinct payloads
+This timed experiment replayed 34,992 distinct synthetic payloads from one user across three batches and 108 trajectories. Each policy processed 419,904 arrivals including repeated replays. The [compact examples](../examples/replay.expected) use freshly fitted models and a different workload.
 
 | Replay settings | Value |
 | --- | --- |
@@ -20,6 +20,8 @@ Single user · Synthetic IQ · 3 batches · 108 trajectories · 34,992 distinct 
 | MLP | 331,231 | 8,628 | 1,820 | 20.521 | 445.083 | 710.583 | 893.791 |
 
 ## MLP delivery gain
+
+Against the quadratic model, the MLP gained 70 on-time deliveries from retries and 28 from changes in first-pass timing. Its P99 latency was 2.92 µs higher. All three batches showed a positive net count, with losses in 16 of the 72 individual conditions.
 
 | Baseline | Net packets | Retry gain | First-pass timing | Per 10k | Per run | Paired 95% CI per run |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

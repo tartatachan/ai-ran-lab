@@ -34,6 +34,16 @@ runs/
 *.bin
 *.npy
 *.npz
+*.f32
+*.f32le
+*.raw
+*.pyc
+*.zip
+*.ckpt
+*.pkl
+*.pt2
+*.whl
+*.dSYM/
 *.h5
 *.mat
 
