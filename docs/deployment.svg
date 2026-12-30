@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="792" viewBox="0 0 1600 792" role="img" aria-labelledby="title desc">
+  <title id="title">Proposed receiver deployment</title>
+  <desc id="desc">Proposed deployment. The FPGA inside the USRP X310 detects symbol timing and corrects frequency offset. A CPU input thread buffers I/Q samples for a receiver thread. The receiver can run the entire PHY locally or offload selected classical or neural algorithms to a GPU. A separate CPU worker runs the history layer of a small neural network in parallel. The receiver uses only valid, timely features to adjust the next transmission. If they arrive late, it keeps the original schedule. The CPU modules were tested in offline replay. GPU offload and custom FPGA processing remain unverified on hardware.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 14 14" refX="13" refY="7" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path d="M0 0L14 7L0 14L3 7Z" fill="#4a6276"/></marker>
+    <marker id="hint" viewBox="0 0 14 14" refX="13" refY="7" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path d="M0 0L14 7L0 14L3 7Z" fill="#13796c"/></marker>
+    <style>
+      text {font-family:Arial,Helvetica,sans-serif;text-anchor:middle;fill:#132e45}
+      .title {font-weight:700;font-size:55px;text-anchor:start}
+      .label {font-weight:700;font-size:29px}
+      .head {font-weight:700;font-size:35px}
+      .link {font-size:29px;fill:#405c73}
+      .cpu {fill:#245a9f}
+      .ai {fill:#076c62}
+      .flow {stroke:#4a6276;stroke-linecap:round;stroke-linejoin:round;stroke-width:3.8;fill:none;marker-end:url(#arrow)}
+      .info {stroke:#13796c;stroke-linecap:round;stroke-width:3.8;fill:none;marker-end:url(#hint)}
+      .rule {fill:none;stroke:#d8e1e9;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="white"/>
+  <g id="heading">
+    <text class="title" x="64" y="87">Proposed receiver deployment</text>
+    <path class="rule" d="M64 128H1536"/>
+  </g>
+  <g id="fpga">
+    <rect x="64" y="178" width="365" height="185" rx="16" fill="#f4f7fa" stroke="#a5baca" stroke-width="2.5"/>
+    <text class="label" x="246.5" y="237" style="fill:#415d73">USRP X310 · FPGA</text>
+    <text class="head" x="246.5" y="284" style="font-size:30px">Symbol timing</text>
+    <text class="head" x="246.5" y="326" style="font-size:30px">Frequency correction</text>
+  </g>
+  <g id="input">
+    <path class="flow" d="M431 270H531"/>
+    <text class="link" x="482" y="248">I/Q</text>
+    <rect x="537" y="178" width="352" height="185" rx="16" fill="#edf4ff" stroke="#4070ba" stroke-width="2.5"/>
+    <text class="label cpu" x="713" y="247">CPU · Input thread</text>
+    <text class="head" x="713" y="309">I/Q buffering</text>
+  </g>
+  <g id="receiver">
+    <path class="flow" d="M891 270H1007"/>
+    <text class="link" x="949" y="248">FIFO</text>
+    <rect x="1013" y="178" width="523" height="185" rx="16" fill="#edf4ff" stroke="#4070ba" stroke-width="2.5"/>
+    <text class="label cpu" x="1274.5" y="247">CPU · Receiver thread</text>
+    <text class="head" x="1274.5" y="309">Decoding and retry control</text>
+  </g>
+  <g id="gpu-exchange">
+    <path class="flow" d="M1062 365V411Q1062 423 1050 423H335Q323 423 323 435V526"/>
+    <text class="link" x="691" y="407">Selected PHY tasks</text>
+    <path class="flow" d="M607 531V492Q607 480 619 480H1107Q1119 480 1119 468V369"/>
+    <text class="link" x="866" y="466">Results</text>
+  </g>
+  <g id="gpu">
+    <rect x="64" y="532" width="802" height="202" rx="16" fill="#f4f7fa" stroke="#a5baca" stroke-width="2.5"/>
+    <text class="label" x="465" y="593" style="fill:#415d73">GPU · CUDA</text>
+    <path d="M462 602V707" stroke="#c5d3de" stroke-width="2"/>
+    <text class="head" x="263" y="665" style="font-size:31px">FFT · LMMSE · LDPC</text>
+    <text class="head ai" x="664" y="665" style="font-size:31px">CNN · Transformer</text>
+  </g>
+  <g id="async-worker">
+    <path class="info" d="M1203 365V526"/>
+    <text class="link ai" x="1220" y="452" style="text-anchor:start">History</text>
+    <path class="info" d="M1497 530V369" stroke-dasharray="8 9"/>
+    <text class="link ai" x="1479" y="452" style="text-anchor:end">Features</text>
+    <rect x="916" y="532" width="620" height="202" rx="16" fill="#e6f6f3" stroke="#168477" stroke-width="2.5"/>
+    <text class="label ai" x="1226" y="593">CPU · AI worker thread</text>
+    <text class="head" x="1226" y="665" style="font-size:32px">MLP feature extraction</text>
+  </g>
+</svg>

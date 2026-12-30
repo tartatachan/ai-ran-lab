@@ -1,0 +1,7 @@
+Grant prefix: 3027 input samples -> 2324 output samples
+Channel: 6 pilots -> 12 estimates, H[1] = (1, 2)
+Slot 0: retry
+Slot 1: skip
+Slot 10: skip
+Slot 11: skip
+Slot 12: retry
