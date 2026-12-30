@@ -12,6 +12,12 @@ enum { TR_FIXED, TR_SELECT, TR_INSTANT, TR_ADAPT, TR_PREDICT };
  * channel [3,144], observed powers [12], applied weights [12],
  * normalized coherence, applied rotation in radians per 1 ms. */
 enum { TR_WEIGHTS=SF_WEIGHTS+2*72*12, TR_TRACE=SF_CHANNEL+26 };
+typedef struct tr_context tr_context;
+tr_context *tr_create(const float *weights,size_t n,float noise,int method);
+void tr_destroy(tr_context *ctx);
+void tr_reset(tr_context *ctx);
+int tr_run(tr_context *ctx,const float *iq,size_t n,float *llr,size_t out,
+           float *trace,size_t trace_n);
 #ifdef __cplusplus
 }
 #endif

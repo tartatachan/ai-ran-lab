@@ -13,7 +13,7 @@ typedef struct {
     int64_t index,begin,arrival,queued,start,ready,front_ns,entry,cell,weak;
     int64_t nms,bp,checks,rejected,stopped,retry,crc;
     int64_t sleep_ns,spin_ns;
-    uint8_t payload[32]; /* MSB first */
+    uint8_t llr[32],payload[32]; /* MSB first */
 } s6_row;
 typedef struct {
     int32_t count,shard,seed,gate,guard_ns;

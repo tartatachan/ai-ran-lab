@@ -26,6 +26,10 @@ private/
 captures/
 configs/local/
 runs/
+iq/
+reproduction*/
+adc.part
+*.npz.part
 *.iq
 *.cf32*
 *.sc16*

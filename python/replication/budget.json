@@ -1,0 +1,16 @@
+{
+  "shard": 324,
+  "deadline_ns": 1000000,
+  "policy_ns": 2000,
+  "retry_ns": 110000,
+  "initial_ns": 350000,
+  "credit_ns": 4000,
+  "reserve_ns": 155000,
+  "min_slack_ns": 160000,
+  "limit": 12,
+  "busy": [
+    false,
+    true
+  ],
+  "train_seed": 625001
+}

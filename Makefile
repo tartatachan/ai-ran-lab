@@ -71,3 +71,28 @@ test-replay: receiver
 
 cross-layer: receiver
 	$(SIMENV) "$(PYTHON)" -B python/cross_layer.py
+
+# Use the original Apple FFT for the historical protocol. Keep the small example portable.
+REPL_FLAGS := $(filter-out -DAIRAN_PORTABLE,$(CPPFLAGS)) $(CXXFLAGS) -O3 -fPIC -DAIRAN_REPLICATION
+REPL_LIBS := $(if $(filter Darwin,$(shell uname -s)),-framework Accelerate,-lcrypto)
+REPL_SRC := src/runtime/replicate.cpp src/phy/track.cpp $(filter-out src/runtime/bridge.cpp,$(PHY)) $(POLICY)
+build/replication.so: $(REPL_SRC) $(DEPS) Makefile | build
+	$(CXX) $(REPL_FLAGS) $(SHARE) $(REPL_SRC) $(REPL_LIBS) -o $@.tmp
+	mv $@.tmp $@
+
+# The campaign uses a separate binary and isolated, write-once run directories.
+JOBS ?= 2
+STUDY := $(SIMENV) PYTHONPATH="$(CURDIR)/python" "$(PYTHON)" -B -P -m replication
+REPRO_ROOT ?= build/reproduction
+SMOKE_ROOT ?= build/reproduction-smoke
+.PHONY: reproduce reproduce-smoke reproduce-fixed score-reproduction test-replication
+reproduce: build/replication.so
+	$(STUDY) --root "$(abspath $(REPRO_ROOT))" --jobs $(JOBS)
+reproduce-smoke: build/replication.so
+	$(STUDY) --root "$(abspath $(SMOKE_ROOT))" --jobs $(JOBS) --smoke
+reproduce-fixed: build/replication.so
+	$(STUDY) --root "$(abspath $(REPRO_ROOT))" --jobs $(JOBS) --fixed-only
+score-reproduction:
+	$(STUDY) --root "$(abspath $(REPRO_ROOT))" --score-only
+test-replication: build/replication.so
+	$(STUDY) --test

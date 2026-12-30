@@ -1,5 +1,7 @@
 # Receiver and policy guide
 
+This page covers the compact `make replay` and `make cross-layer` examples. The [full delivery study](reproduction.md) uses a separate channel prior, learned proposal, calibration procedure and timing protocol.
+
 ## From samples to a transport block
 
 [waveform.py](../python/waveform.py) builds a fixed SISO grant with Sionna. It has 12 resource blocks, 15 kHz spacing, one Type 1 DM-RS symbol and three QPSK data symbols. One payload contains 256 bits. Sionna supplies the transmitter, pilot sequence, LDPC graph and signed bit permutation. The receiver sees samples and grant parameters. Only the evaluator compares decoded bytes with the 32 transmitted bytes.

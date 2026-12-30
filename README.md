@@ -10,7 +10,7 @@ The receiver uses learning in two places. A CNN or Transformer can estimate the 
 
 The native build needs Make, a C11 compiler and a C++17 compiler. Run `make demo` for three small component examples or `make test` for the native receiver and policy checks. Neither command needs Python or radio hardware.
 
-For the complete replay, use Python 3.11 and uv. The dependency lock was tested on Apple Silicon.
+Use Python 3.11 and uv for the receiver experiments. The dependency lock targets macOS on Apple Silicon.
 
 ```sh
 uv venv --python 3.11 .venv
@@ -21,6 +21,22 @@ make test-replay
 ```
 
 Each run generates its own synthetic IQ and trains small models in memory. It needs no downloaded dataset, pretrained checkpoint, GPU or USRP.
+
+## Reproduce the delivery benchmark
+
+Which failed packets are worth a second decode? This experiment compares a learned lookup table, a quadratic logistic model and a 26 → 24 → 1 MLP. Each policy sees the same candidate correction, the same 26 features and the same budget. The C++ receiver runs from synthetic IQ through synchronization, channel estimation, LDPC, CRC and the optional retry.
+
+After installing the dependencies above, run the full study on an idle host with at least 40 GB of free disk space.
+
+```sh
+make test-replication
+make reproduce
+cat build/reproduction/report/report.md
+```
+
+The command generates the waveforms, trains the shared networks and all three selectors, calibrates their cutoffs, then seals them before the test. It runs 108 paced CPU replays and 54 fixed-cost replays. The paced section alone takes at least 21 minutes. The [reproduction guide](docs/reproduction.md) explains the data split, the reference checks and how to interpret a failed comparison.
+
+For a shorter integration check, run `make reproduce-smoke`. For the full fixed-cost comparison alone, run `make reproduce-fixed REPRO_ROOT=build/fixed`. Only the full paced study can test local deadline gains.
 
 ## What to look for
 
@@ -34,7 +50,7 @@ See the [reference output](examples/replay.expected) and [implementation guide](
 
 ## Results and deployment
 
-In an [earlier CPU simulation](docs/results.md), the MLP delivered 98 more packets on time than the quadratic model across 419,904 replayed arrivals. The result varied by condition. The compact examples here check decoding and scheduling with fresh models and modeled costs. They do not reproduce that timed benchmark.
+In the [original CPU simulation and the rebuild](docs/results.md), the MLP delivered 212 and 205 more packets on time than the lookup table across 419,904 arrivals per policy. The margins over the quadratic model were 98 and 72. The second run failed the stability criterion against the quadratic model. With fixed service costs, both runs gave exactly 35 additional deliveries over the quadratic model and 96 over the table in 209,952 arrivals.
 
 The CPU owns the current receive loop. The diagram shows where selected work could move after profiling transfer costs and validating numerical agreement. GPU kernels and X310 FPGA images are outside this preview.
 

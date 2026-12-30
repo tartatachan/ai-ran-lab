@@ -14,6 +14,14 @@
 #include <cstring>
 #include <memory>
 #include <limits>
+#ifdef AIRAN_REPLICATION
+#ifdef __APPLE__
+#include <CommonCrypto/CommonDigest.h>
+#else
+#include <openssl/sha.h>
+#endif
+#endif
+
 namespace {
 constexpr int64_t period=1000000;
 static_assert(sizeof(float)==4 && SF_IQ==4392 && SF_LLR==864);
@@ -26,6 +34,15 @@ int64_t ns(clockid_t id) {
 template<class T> bool aligned(const T *p) {
     return p && uintptr_t(p)%alignof(T)==0;
 }
+#ifdef AIRAN_REPLICATION
+bool hash(const void *p,size_t bytes,uint8_t *out) {
+#ifdef __APPLE__
+    return CC_SHA256(p,CC_LONG(bytes),out)!=nullptr;
+#else
+    return SHA256(static_cast<const unsigned char *>(p),bytes,out)!=nullptr;
+#endif
+}
+#endif
 struct Region {
     uintptr_t base,end;
     bool set(const void *p,size_t n,size_t align) {
@@ -112,29 +129,36 @@ struct Receiver {
                 out.write_ns=airan_now()-tick;
             } else if (state.mode) {
                 const auto tick=airan_now();
-                if (!ctrl.prepare(state,gate.get(),stage.get(),llr,trace,event)) return false;
+                int64_t decision;
+                if (state.mode>=loop3::HP && state.mode<=loop3::C) {
+                    // Offline intervention for fitting the shared proposal network.
+                    if (!state.prepare(gate.get(),stage.get(),llr,trace,out)) return false;
+                    decision=airan_now();
+                } else {
+                    if (!ctrl.prepare(state,gate.get(),stage.get(),llr,trace,event)) return false;
 
-                const auto before=airan_now();
-                float input[26];
-                std::copy_n(out.x,16,input);
-                std::copy_n(event.feature,10,input+16);
-                for (float v:input) if (!std::isfinite(v)) return false;
-                if (out.action<1 || out.action>4 || input[15+out.action]!=1) return false;
-                const auto pos=state.index%324;
-                event.probability=admit::score(input,ctrl.model,int(out.action));
-                if (!std::isfinite(event.probability)) return false;
-                extra.need=160000;
-                event.rejected=!probe && !alloc.offer(pos,event.probability,ctrl.model[1]);
-                if (event.rejected) out.action=0;
-                const auto decision=airan_now();
-                event.us=float(decision-before)*.001f;
-                out.select_ns=decision-tick;
-                out.slack=paced && target ? loop2::budget-(decision-target) : 513000;
-                if (!paced && inject) out.slack-=admit::fixed_wait(pos,
-                    pos%81==68 && details[state.index-1].base.e.chosen!=0);
-                if (out.action && out.slack<extra.need) {
-                    out.action=0;
-                    out.skip_time=1;
+                    const auto before=airan_now();
+                    float input[26];
+                    std::copy_n(out.x,16,input);
+                    std::copy_n(event.feature,10,input+16);
+                    for (float v:input) if (!std::isfinite(v)) return false;
+                    if (out.action<1 || out.action>4 || input[15+out.action]!=1) return false;
+                    const auto pos=state.index%324;
+                    event.probability=admit::score(input,ctrl.model,int(out.action));
+                    if (!std::isfinite(event.probability)) return false;
+                    extra.need=160000;
+                    event.rejected=!probe && !alloc.offer(pos,event.probability,ctrl.model[1]);
+                    if (event.rejected) out.action=0;
+                    decision=airan_now();
+                    event.us=float(decision-before)*.001f;
+                    out.select_ns=decision-tick;
+                    out.slack=paced && target ? loop2::budget-(decision-target) : 513000;
+                    if (!paced && inject) out.slack-=admit::fixed_wait(pos,
+                        pos%81==68 && details[state.index-1].base.e.chosen!=0);
+                    if (out.action && out.slack<extra.need) {
+                        out.action=0;
+                        out.skip_time=1;
+                    }
                 }
                 if (out.action) {
                     if (!probe) alloc.commit();
@@ -163,7 +187,11 @@ struct Receiver {
                 state.reset();
             }
         }
+#ifdef AIRAN_REPLICATION
+        return hash(llr,sizeof(llr),r.llr);
+#else
         return true;
+#endif
     }
 };
 } // namespace
@@ -321,6 +349,9 @@ struct Engine {
             r.bp=x.bp;
             r.front_ns=x.front_ns;
             r.crc=x.crc;
+#ifdef AIRAN_REPLICATION
+            std::memcpy(r.llr,x.llr,32);
+#endif
             std::memcpy(r.payload,x.payload,32);
         } else {
             clear();
@@ -337,12 +368,13 @@ struct Engine {
     s8b::Block block{};
     alignas(64) float filtered[2*max_read];
 
-    void play() {
-        auto &m=*b.summary;
+    void replay(bool warmup) {
+        TrialSummary local{};
+        auto &m=warmup ? local : *b.summary;
         const bool high=o.arm!=0;
         const I rate=high ? 10000000 : 7680000;
         const I stride=high ? o.shard*10000+96 : o.shard*period;
-        const I pace=o.pace;
+        const I pace=warmup ? 0 : o.pace;
         auto source=std::make_shared<s8b3::Memory>();
         s8b::Rx reader{source,rate};
         Framer stream;
@@ -352,12 +384,14 @@ struct Engine {
         I due=0,returned=0,end=0,seq=0;
         auto deliver=[&](const Frame &f) {
             if (f.index!=m.completed || f.index>=o.count) throw -7;
-            auto &r=b.out[m.completed];
+            TrialRow fresh{};
+            auto &r=warmup ? fresh : b.out[m.completed];
             r.due=due;
             r.returned=returned;
             r.call=m.calls;
             r.block_end=end;
-            consume(f,r,m.t0+f.index*ns*pace,stream.stat);
+            consume(f,r,warmup ? 0 : m.t0+f.index*ns*pace,stream.stat);
+            if (warmup && !m.completed) b.summary->cold_ns=r.ready-r.start;
             ++m.completed;
         };
         auto read=[&](I n,I tick,I release) {
@@ -378,6 +412,7 @@ struct Engine {
         const auto cpu=::ns(CLOCK_PROCESS_CPUTIME_ID);
         m.t0=airan_now();
         for (I i=0;i<o.blocks;++i) {
+            if (warmup && m.completed>=101) break;
             const Block k=b.blocks[i];
             const I epoch=k.first/(o.shard*period);
             const I base=epoch*o.shard*period;
@@ -413,7 +448,7 @@ struct Engine {
                     const I begin=airan_now();
                     if (!window.convert(p-base,n,filtered)) throw -19;
                     buf=filtered;
-                    {
+                    if (!warmup) {
                         const I cost=airan_now()-begin;
                         auto &r=b.out[p/period];
                         r.fir_ns+=cost;
@@ -425,6 +460,15 @@ struct Engine {
             }
         }
         reader.stop();
+        if (warmup) {
+            if (m.completed<101) throw -13;
+            reset=true;
+            prev=-1;
+            baseline={};
+            loop={};
+            seq_jump=false;
+            return;
+        }
         if (!stream.finish(o.count*period,airan_now(),deliver)) throw -10;
         m.stream_ns=airan_now()-m.t0;
         m.cpu_ns=::ns(CLOCK_PROCESS_CPUTIME_ID)-cpu;
@@ -432,11 +476,13 @@ struct Engine {
         if (m.completed!=o.count || cpu<0 || m.cpu_ns<0 || m.samples!=stride*(o.count/o.shard))
             throw -11;
     }
+    void warm() { replay(true); }
+    void play() { replay(false); }
 
 };
 } // namespace s8a
 
-static int loop5_play(int options,int blocked,const s6_view *views,size_t n,int mode,
+[[maybe_unused]] static int loop5_play(int options,int blocked,const s6_view *views,size_t n,int mode,
     const float *code,size_t codesize,loop5::Event *rows,size_t rowbytes,float *soft) {
     try {
         s8a::Options o{};
@@ -451,8 +497,9 @@ static int loop5_play(int options,int blocked,const s6_view *views,size_t n,int 
         opt.noise=o.noise;
         opt.factor=o.factor;
         if ((options!=1 && options!=2) || o.shard!=324 ||
-            (options==1 && (o.pace || blocked || o.kind!=s8c::Adaptive)) ||
-            (mode!=loop3::Rule && mode!=loop3::H) ||
+            (options==1 && (o.pace || blocked)) ||
+            (mode!=loop3::Rule && mode!=loop3::H && mode!=loop3::Full &&
+             !(mode>=loop3::HP && mode<=loop3::C && options==1)) ||
             (mode==loop3::Rule && o.kind!=s8c::Adaptive) ||
             (blocked!=0 && blocked!=1) || (o.pace && mode>=loop3::P && mode<=loop3::C) ||
             codesize!=(loop3::W+admit::W)*sizeof(float) || rowbytes!=size_t(o.count)*sizeof(*rows)) return -1;
@@ -470,6 +517,7 @@ static int loop5_play(int options,int blocked,const s6_view *views,size_t n,int 
         e.rx.details=rows; e.rx.paced=o.pace; e.blocked=blocked && o.pace;
         e.rx.front.kind=s8c::Kind(o.kind);
         if (!e.rx.init(opt,args)) return -2;
+        if (o.kind==s8c::Hybrid) e.warm();
         e.play();
         return 0;
     } catch (int code) { return code; }

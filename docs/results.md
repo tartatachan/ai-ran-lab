@@ -33,3 +33,32 @@ Against the quadratic model, the MLP gained 70 on-time deliveries from retries a
 | Net packets by batch | +42, +21, +35 |
 | Wins / ties / losses across 72 conditions | 38 / 18 / 16 |
 | Interval method | 20,000 stratified trajectory bootstrap samples |
+
+## Rebuild from seeds
+
+The [reproduction workflow](reproduction.md) regenerated the IQ and trained the phase gate, correction network and three selectors on an Apple Silicon CPU. All nine held-out IQ files, their labels, the grant parameters and the five model files matched the reference hashes. This repeats the same synthetic trajectories. It measures timing variation on those inputs.
+
+| Policy | On time | Retries | Recovered on time | BLER (%) | Mean (µs) | P95 (µs) | P99 (µs) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Lookup table | 330,946 | 10,928 | 1,629 | 20.566 | 448.978 | 711.500 | 910.708 |
+| Quadratic | 331,079 | 8,998 | 1,747 | 20.538 | 447.865 | 711.417 | 910.833 |
+| MLP | 331,151 | 8,617 | 1,817 | 20.522 | 448.315 | 711.333 | 908.208 |
+
+| MLP comparison | Net | Retry gain | First-pass timing | By batch | Paired 95% CI per run | Host criterion |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| Quadratic | +72 | +70 | +2 | +10, −5, +67 | [−0.83, +5.03] | Failed |
+| Lookup table | +205 | +188 | +17 | +44, +63, +98 | [+2.36, +8.97] | Passed |
+
+The MLP recovered 70 additional packets on time relative to the quadratic model in both paced measurements. The first-pass contribution fell from 28 to 2. One batch lost five deliveries and the confidence interval for the total included zero. The paced advantage over the quadratic model remains uncertain.
+
+## Fixed-cost replay
+
+All 54 jobs and the paired trajectory differences matched the original fixed-cost replay. Each policy saw 209,952 arrivals in one round. First-pass deliveries were identical across policies.
+
+| Policy | On time | Retries | Recovered on time | MLP gain | Paired 95% CI per run |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Lookup table | 165,556 | 5,468 | 814 | +96 | [+3.11, +7.56] |
+| Quadratic | 165,617 | 4,508 | 875 | +35 | [+0.44, +3.50] |
+| MLP | 165,652 | 4,314 | 910 | — | — |
+
+These gains measure the choice of retries under a common cost model. The independently calibrated cutoffs are part of each policy. The benchmark cannot isolate network architecture from calibration or predict timing on a different host.

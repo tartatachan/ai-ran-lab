@@ -1,0 +1,79 @@
+{
+  "profile": "full",
+  "inputs": {
+    "(671001, 3)": {
+      "adc.cf32le": "f0f5941607ab0fdfd36e2ea5a33e0d7458807d5e96b04d6ba0de19f52e708aaa",
+      "truth.npz": "cb09f16c03f2ab73b9c5fe56bdaf104b7e5757c3eae7cd2c552c8f077de3ee25"
+    },
+    "(671001, 5)": {
+      "adc.cf32le": "16d76010c0203ec2ec2b00d351b21de527f2b5268aad16d6a4dbffcd7f921451",
+      "truth.npz": "cb09f16c03f2ab73b9c5fe56bdaf104b7e5757c3eae7cd2c552c8f077de3ee25"
+    },
+    "(671001, 7)": {
+      "adc.cf32le": "a373f2422545bcbdc059b4c624019c0732a7ba95c952dce8438049050b4d9e56",
+      "truth.npz": "cb09f16c03f2ab73b9c5fe56bdaf104b7e5757c3eae7cd2c552c8f077de3ee25"
+    },
+    "(672001, 3)": {
+      "adc.cf32le": "af816c771b97bf566cd523b1dee2b0e9c96ef775c4e2a7cf1bd8b59732fc4a88",
+      "truth.npz": "f12e32d65329770f328537ceb29ac3f66b1ce75703d0a7c3ccd50175d6eb4ae4"
+    },
+    "(672001, 5)": {
+      "adc.cf32le": "c4a696897f6d4520a13f82f438007b5805caccd29c9fb304bf6ab0404f6cc037",
+      "truth.npz": "f12e32d65329770f328537ceb29ac3f66b1ce75703d0a7c3ccd50175d6eb4ae4"
+    },
+    "(672001, 7)": {
+      "adc.cf32le": "2634d588ee2a167a5035f2fef197f3a0be2b6e6ef9d35ab884d962522a8c8f90",
+      "truth.npz": "f12e32d65329770f328537ceb29ac3f66b1ce75703d0a7c3ccd50175d6eb4ae4"
+    },
+    "(673001, 3)": {
+      "adc.cf32le": "bec65aefae9c75a4c429674fe6e3854e89e1b22f0f9e9cce4fc3a379e0eadb5c",
+      "truth.npz": "42c3b342cf9a2840ef6c24b16dee2d1ad5d072e74d945f21ff3ec6ddc503dd8d"
+    },
+    "(673001, 5)": {
+      "adc.cf32le": "794da19782cdcbef1b5aced709a9e7e6c8e78e86135cce57522196a82e6485b1",
+      "truth.npz": "42c3b342cf9a2840ef6c24b16dee2d1ad5d072e74d945f21ff3ec6ddc503dd8d"
+    },
+    "(673001, 7)": {
+      "adc.cf32le": "8ebe1e07b37f865974a9a15bf6ee1b9773a4363e3b587eb9ef15da0894e1677b",
+      "truth.npz": "42c3b342cf9a2840ef6c24b16dee2d1ad5d072e74d945f21ff3ec6ddc503dd8d"
+    }
+  },
+  "models": {
+    "phase.f32": "0749c53062537ab6704d1e3593b38d39ab580d68de8e1c5ff8a1721094acc02f",
+    "proposal.f32": "bf725eb25fa1e53efcd15a818e2a549a7234e8d4a9cf1564f426bfc34c878bbd",
+    "Table.f32": "757ed5b26dc9658b08ff538422a6e2bada305f2f93e318086edde6f94a41a73b",
+    "Quad.f32": "e4f3ad563e0d02a37aed678d4bcc85e6fb940d2571b32e37ab3dccdf73dc969a",
+    "Net.f32": "4eec06381eb3a639718d8006dcf2bd7886bc873335ee07a589accee02a8a9f2f"
+  },
+  "grant": {
+    "coeff": "63b0bbe49ec0a27a48e5f2e5bb7e311b7c236a9bcc94acd00a16659c561b2549",
+    "ptr": "b75f02d369345dc32723965321a0c9fd61d1622998046a19e22dabd5d1b4eab8",
+    "col": "237143cb5bf3b4fe7eb71b11ad43394f91e53bee77f8a624bcdb4be3bba6d371",
+    "mapping": "9895867222d0ab7fe1158c6646eba29b1ce628c39008fc153c902c3c9ad2866d"
+  },
+  "fixed": {
+    "Net": {
+      "on": 165652,
+      "rescued_on": 910,
+      "retries": 4314,
+      "correct": 166750,
+      "valid": 209804
+    },
+    "Quad": {
+      "on": 165617,
+      "rescued_on": 875,
+      "retries": 4508,
+      "correct": 166715,
+      "valid": 209804
+    },
+    "Table": {
+      "on": 165556,
+      "rescued_on": 814,
+      "retries": 5468,
+      "correct": 166654,
+      "valid": 209804
+    }
+  },
+  "fixed_jobs": "85cad15fc5cf6b1f809ac7567e8477e0a6a3224344e3fc086a173e5d523f11a3",
+  "fixed_pairs": "a5d4cc9fa2486bf830cd5d3fafd1563d37a6c6109d435b376a5d1f4f4a87ecb0"
+}

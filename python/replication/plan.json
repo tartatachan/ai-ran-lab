@@ -1,0 +1,9 @@
+{
+  "version":"window-replication-1",
+  "seeds":[671001,672001,673001], "snr":[3,5,7],
+  "cpu":["normal","blocked"],"rounds":[1,2],
+  "arms":["Net","Quad","Table"],
+  "radio":["slow","mid","fast","wide"],"jam":["clean","band","hop"],
+  "bootstrap":20000,"rng":674001,
+  "primary":"Net-Quad","reference":"Net-Table","deadline_ns":1000000
+}

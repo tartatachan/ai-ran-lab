@@ -91,11 +91,11 @@ def glm(z,y,m,quad,ridge):
     return v
 
 
-def neural(z,x,y,m,heads):
+def neural(z,x,y,m,heads,seed=TRAIN_SEED):
     # A shared tanh representation with either one output or one logit per proposed action.
     import torch
     torch.set_num_threads(1)
-    torch.manual_seed(TRAIN_SEED+heads)
+    torch.manual_seed(seed+heads)
     width=24
     net=torch.nn.Sequential(torch.nn.Linear(F,width),torch.nn.Tanh(),torch.nn.Linear(width,heads))
     tx=torch.from_numpy(z.astype('<f4'));ty=torch.from_numpy(y.astype('<f4'))
