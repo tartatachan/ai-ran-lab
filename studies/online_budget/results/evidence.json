@@ -1,0 +1,49 @@
+{
+  "version": "online-budget-1",
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "environment": {
+    "python": "3.11.15",
+    "machine": "arm64",
+    "os": "Darwin",
+    "release": "27.3.0",
+    "packages": {
+      "sionna-no-rt": "2.2.1",
+      "torch": "2.14.1",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1"
+    }
+  },
+  "reference": "04d7f799044b6c5080ce301e00efe60b9e718943",
+  "origin": "synthetic",
+  "physical_ues": 0,
+  "seeds": [
+    871001,
+    872001,
+    873001
+  ],
+  "distinct": [
+    198288,
+    34992,
+    34992
+  ],
+  "gate": {
+    "online": false,
+    "legacy": false
+  },
+  "sealed": "a897ec8d8ad8c32f155c0d5801d965c22ee0335c857a9e9d6fbb28565139c099",
+  "runs": {
+    "freeze.json": "fdda755a35e0df57c8a0a76eb32d54a9df46786f163a118bfee6c6674cd0d3d2",
+    "progress.json": "f319c53a13f3275931d6797066b4f37567749c17d1a152484230e7b271cff71b",
+    "host/manifest.json": "f4cd6234b53e31fccbbff059d273cc71d7093c1258ac5546e31b05e0e4e815af",
+    "fixed/manifest.json": "a928fdae1566c35361f7b4fcdaf41c1a9b33b9a186dd9e7356109927a08a2135"
+  },
+  "tables": {
+    "summary": "d832de61db64689c39541f21894c38030d1eae859dbb4f4c4328706a30b2efaf",
+    "pairs": "f56bf42b39abb55ec79c586ed775c7fbc67c23017650f0b13435561bb0531f6d",
+    "overlap": "bd3522f74d0573ded143cef9a6bc8a49ee73e70b01cde9fdd9bd5b5f2971be72",
+    "interaction": "a94fe05b148efd0338de59b0ff48bf7fcc4d9b09cab6593fc078d9905c3c35ba",
+    "sensitivity": "af62a0ad2caf150a3b2709492155ced0d15713d38f52bf1ed3c396b5d9950393",
+    "costs": "39a07a53ed484438d5d4721e02464785e994be90f00b9292b1c41283a9904291"
+  }
+}

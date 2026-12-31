@@ -1,0 +1,17 @@
+model,group,attempts,online_success,legacy_success,prior_extra_spend,legacy_success_after_extra_spend
+Net,added,6546,163,0,4680,0
+Net,shared,7316,1555,1555,3956,837
+Net,omitted,1580,0,320,1532,312
+Net,omitted_limit,114,0,30,114,30
+Net,omitted_credit,1414,0,282,1414,282
+Net,omitted_forecast,0,0,0,0,0
+Net,omitted_time,0,0,0,0,0
+Net,omitted_score,52,0,8,4,0
+Quad,added,5925,120,0,4183,0
+Quad,shared,7963,1654,1654,3544,691
+Quad,omitted,1377,0,220,1259,206
+Quad,omitted_limit,130,0,26,130,26
+Quad,omitted_credit,1112,0,175,1112,175
+Quad,omitted_forecast,0,0,0,0,0
+Quad,omitted_time,1,0,1,1,1
+Quad,omitted_score,134,0,18,16,4

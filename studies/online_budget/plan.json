@@ -1,0 +1,12 @@
+{
+  "version":"online-budget-1",
+  "reference":"04d7f799044b6c5080ce301e00efe60b9e718943",
+  "seeds":[871001,872001,873001], "snr":[3,5,7], "cpu":["normal","blocked"],
+  "arms":["Net","Quad"], "policies":["online","legacy"], "rounds":[1,2],
+  "radio":["slow","mid","fast","wide"], "jam":["clean","band","hop"],
+  "bootstrap":20000,"rng":674001,"deadline_ns":1000000,
+  "traces":36,"shard":324,"prior":[5,24],"rate_divisors":[8,4],"steps":512,
+  "primary":"online Net minus online Quad, all scheduled arrivals, paced CPU",
+  "diagnostics":["legacy Net minus legacy Quad","online minus legacy within each model","fixed cost"],
+  "gate":"Each batch total, both load totals, both round totals and the lower bound of the overall paired 95 percent interval are strictly positive."
+}

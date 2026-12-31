@@ -1,0 +1,6 @@
+contrast,minimum,maximum,combinations,positive,tie,negative
+online,-73,-23,262144,0,0,262144
+legacy,-120,31,262144,104192,2688,155264
+net_change,-124,35,262144,99840,1408,160896
+quad_change,-65,-17,262144,0,0,262144
+vs_previous_quad,-128,-50,262144,0,0,262144
