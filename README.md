@@ -49,7 +49,9 @@ For a smaller check, run `make reproduce-smoke`. For a single full comparison, p
 
 Each full comparison replays 34,992 distinct payloads under three SNRs and two CPU loads. Two rounds produce 419,904 scheduled arrivals per policy. A delivery counts only when the CRC passes, the bytes match and the receiver finishes before the deadline. The fixed-cost replay isolates packet selection. The paced replay also measures queueing, CPU work and late completions.
 
-Verify the bundled aggregate results with `python3 tools/results.py`. After a full run, compare your regenerated IQ, model hashes and fixed-cost outcomes with the reference.
+With the same reserve policy, the MLP ensemble delivered 380 and 346 more packets on time than the lookup table across two builds. Its margins over the quadratic model were 1 and 16 packets. Neither quadratic comparison met the stability criterion. Changing the MLP's budget policy alone added 259 and 267 on-time deliveries.
+
+Verify both sets of bundled results with `python3 tools/results.py docs/repeat --compare docs/evidence`. After a full run, compare your regenerated IQ, model hashes and fixed-cost outcomes with the reference.
 
 ```sh
 .venv/bin/python tools/results.py build/verified --from-build build --compare docs/evidence

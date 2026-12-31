@@ -1,37 +1,55 @@
-# Paired receiver comparison
+# Paired delivery results
 
-All results use synthetic IQ from one simulated transmitter. The CPU runs the complete receiver. Each study uses its own test cohort. Compare methods within a study. Each policy handles 419,904 scheduled arrivals on the host and 209,952 with modeled costs. The 34,992 payloads recur across SNRs, loads and rounds.
+The MLP ensemble beat the lookup table in both CPU measurements. It finished one packet ahead of the quadratic model in the first measurement and 16 ahead in the second. The quadratic comparison failed the stability criterion both times.
 
-## What the model contributes
+## What changed delivery
 
-| Paced comparison | Net on time | From retries | First-pass timing | 95% interval per run | Criterion |
-|---|---:|---:|---:|---:|---|
-| Base MLP vs. quadratic | +336 | +70 | +266 | +3.11 to +16.69 | Passed |
-| Online MLP vs. quadratic | −321 | −59 | −262 | −12.67 to −5.50 | Failed |
-| Expanded MLP vs. quadratic, static | −22 | −62 | +40 | −2.44 to +1.20 | Failed |
-| Expanded MLP vs. quadratic, reserve | +1 | +20 | −19 | −1.36 to +1.39 | Failed |
-| Expanded MLP vs. table, reserve | +380 | +349 | +31 | +7.67 to +13.56 | Passed |
-| Reserve vs. static, expanded MLP | +259 | +268 | −9 | +4.81 to +9.61 | Passed |
-| Reserve vs. static, quadratic | +236 | +186 | +50 | +4.42 to +8.75 | Passed |
+Each number is the first method's on-time deliveries minus the second method's. Each host measurement covers 419,904 arrivals per policy. Fixed service covers 209,952. Two independent builds regenerated the same 73 IQ files, training outputs and fixed-cost results. Both builds ran on the same Mac CPU with synthetic IQ and no radio hardware. Their repeated measurements share payloads.
 
-The reserve MLP beat the lookup table. Its differences from the quadratic model were +15, −33 and +19 packets across batches. Normal load gave +8 and blocked load gave −7. The two rounds gave +9 and −8. The experiment provides no stable MLP advantage over the quadratic model.
+| Comparison | Build A | Build B | Fixed service | Host criterion passed |
+|---|---:|---:|---:|---|
+| Base MLP vs. quadratic | +336 | +131 | +35 | Both |
+| Base MLP vs. table | +184 | +185 | +96 | Both |
+| Online MLP vs. quadratic | −321 | −137 | −28 | Neither |
+| Expanded MLP vs. quadratic, static | −22 | +98 | −31 | Neither |
+| Expanded MLP vs. quadratic, reserve | +1 | +16 | +10 | Neither |
+| Expanded MLP vs. table, reserve | +380 | +346 | +174 | Both |
+| Reserve vs. static, same MLP | +259 | +267 | +134 | Both |
+| Reserve vs. static, same quadratic | +236 | +349 | +93 | Both |
 
-The reserve policy raised delivery for both models. Its MLP used 12,183 retries against 9,222 with a static threshold. The quadratic model used 12,314 against 8,352. The same budget limits allowed different spending. The MLP's additional improvement over the quadratic improvement was 23 packets, with a paired interval of −1.56 to +2.86 packets per run.
+Each study has a different test cohort. The base and online studies use a single MLP. The reserve study expands the training split and uses three MLPs with averaged logits. Its static and reserve arms use the same fitted models. Comparisons across different cohorts cannot isolate the effect of changing a model.
 
-The base comparison included a 69.33 ms latency peak in a quadratic replay. First-pass timing accounts for 266 of the 336 additional on-time deliveries. In the fixed-cost comparison the original MLP gained 35 packets over the quadratic model. The reserve MLP gained 10, with an interval of −0.61 to +1.72 per run.
+## MLP versus quadratic with reserve control
 
-## Reserve experiment
+| Measurement | Only MLP delivered | Only quadratic delivered | Net | From retries | First-pass timing | Net by batch | 95% interval per run |
+|---|---:|---:|---:|---:|---:|---|---|
+| Build A | 131 | 130 | +1 | +20 | −19 | +15, −33, +19 | −1.36 to +1.39 |
+| Build B | 136 | 120 | +16 | +19 | −3 | +15, −21, +22 | −0.75 to +1.67 |
+| Fixed service | 59 | 49 | +10 | +10 | 0 | +6, −8, +12 | −0.61 to +1.72 |
 
-| Scorer | On time | CRC BLER | Mean µs | P95 µs | P99 µs | Late correct |
-|---|---:|---:|---:|---:|---:|---:|
-| MLP ensemble | 329,753 | 20.8551% | 446.63 | 711.17 | 912.50 | 2,293 |
-| Quadratic | 329,752 | 20.8599% | 446.18 | 711.00 | 911.42 | 2,274 |
-| Lookup table | 329,373 | 20.9383% | 447.76 | 711.17 | 913.38 | 2,324 |
+A run has 11,664 arrivals. The [criterion](reproduction.md) requires positive totals in every batch, both loads and both rounds, with a positive lower endpoint from 20,000 paired whole-trajectory resamples. These intervals condition on the measured host runs. In both measurements the MLP lost ground at 5 dB and gained at 7 dB. Those slices are exploratory.
 
-Each scorer trained on 90,707 failed first passes, including 2,727 successful repairs. A separate split had 14,777 failures and 422 repairs. The MLP averaged three ReLU networks. The strongest calibration settings used ridge 2 and a shared table. The 2 µs accounting charge is a scheduling convention. Mean measured scoring times were 1.02, 0.65 and 0.48 µs respectively.
+The reserve policy improved delivery for both scorers relative to their static cutoffs. In the second measurement the MLP used 12,184 retries against 9,222 with a static threshold. The quadratic model used 12,314 against 8,341. The two models shared all credit rules. Changes in retry count and first-pass timing both affect delivery.
 
-Two distinct 3 dB payloads passed CRC with wrong bytes on the first attempt. They appeared eight times per host arm and four times per fixed-cost arm. The first audit stopped on these errors. The corrected audit checked the bytes against the dense reference, recorded the misses and excluded them from delivery. It used the same sealed jobs. BLER counts CRC failures among 419,552 valid host decisions per arm. Delivery also requires matching payloads and completion strictly before 1 ms.
+## Complete receiver on the second build
 
-## Evidence
+| Reserve scorer | On time | Retries | CRC BLER | Mean µs | P95 µs | P99 µs | Late correct |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| MLP ensemble | 329,777 | 12,184 | 20.8553% | 446.82 | 711.38 | 917.71 | 2,268 |
+| Quadratic | 329,761 | 12,314 | 20.8599% | 446.62 | 711.21 | 917.83 | 2,265 |
+| Lookup table | 329,431 | 13,062 | 20.9380% | 446.97 | 711.33 | 918.12 | 2,267 |
 
-The [metrics](evidence/metrics.csv), [paired differences](evidence/contrasts.csv) and [fingerprints](evidence/evidence.json) contain aggregate results and hashes. Intervals use 20,000 stratified resamples of complete trajectories. One run has 11,664 arrivals. Repeated measurements share payloads. The [gate](reproduction.md) also requires positive totals for every batch, load and round. See [earlier measurements](results.md) and the [online controller](../studies/online_budget/RESULTS.md).
+All six arms share the same first pass, candidate correction and 26 inputs. Training used 90,707 failures with 2,727 successful repairs. A separate calibration split contained 14,777 failures and 422 repairs. Calibration selected ridge 2 and a shared table. The 2 µs scoring charge is an accounting rule. Mean measured scoring times were 1.24 µs for the MLP, 0.87 µs for the quadratic model and 0.73 µs for the table. MLP scoring reached 2.83 µs at P99.
+
+Two distinct 3 dB payloads passed CRC with incorrect bytes on the first attempt. Repeated conditions produced eight such events per host arm and four per fixed-cost arm. Build A initially stopped at the payload audit. A corrected audit checked each payload against an independent dense replay, recorded the misses and excluded them from delivery. Build B ran the corrected audit end to end from commit `0f64739`. BLER counts CRC failures among 419,552 valid host decisions per arm. Delivery also requires matching bytes and completion before 1 ms from scheduled arrival.
+
+## Timing and reproducibility
+
+The base MLP's retry contributions were +70 and +71 against the quadratic model. First-pass timing contributed +266 and +60. A quadratic run in the first measurement reached 69.33 ms. All peaks and timeouts count toward the reported metrics.
+
+| Build | Measurements | Paired gains and losses | Fingerprints |
+|---|---|---|---|
+| A | [Metrics](evidence/metrics.csv) | [Contrasts](evidence/contrasts.csv) | [Evidence](evidence/evidence.json) |
+| B | [Metrics](repeat/metrics.csv) | [Contrasts](repeat/contrasts.csv) | [Evidence](repeat/evidence.json) |
+
+Use `python3 tools/results.py docs/repeat --compare docs/evidence` to verify both sets. See the [reserve algorithm](../studies/reserve/README.md), [earlier measurements](results.md) and [online control study](../studies/online_budget/RESULTS.md).
