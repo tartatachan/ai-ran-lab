@@ -1,59 +1,60 @@
 # AI-RAN Lab
 
-AI-RAN Lab is a CPU testbed for a single-user 5G NR uplink receiver. When a short packet fails its first decode, should the receiver spend more CPU time on it, request a retransmission, or leave the next grant for new data?
+AI-RAN Lab runs a single-user 5G NR uplink receiver on a CPU. It tests when a second decoding attempt can save a failed packet before its 1 ms deadline.
 
-The receiver uses learning in two places. A CNN or Transformer can estimate the channel from pilots. A separate policy uses channel quality, soft bits and decoder feedback to decide whether a second decode is worth its cost. Both experiments keep a conventional receiver available for comparison.
+The C++ receiver processes synthetic IQ, estimates the channel, equalizes the signal and runs LDPC decoding. On a failed CRC, a shared network proposes a correction. A second model estimates whether a retry will work. The receiver checks both remaining time and processing credit before it retries.
 
-![Uplink receiver architecture](docs/receiver.svg)
+![CPU receiver and local recovery](docs/receiver.svg)
 
-## Run the receiver
+## Run a small example
 
-The native build needs Make, a C11 compiler and a C++17 compiler. Run `make demo` for three small component examples or `make test` for the native receiver and policy checks. Neither command needs Python or radio hardware.
+With Make and C11 and C++17 compilers, run the native examples and tests without a radio or GPU.
 
-Use Python 3.11 and uv for the receiver experiments. The dependency lock targets macOS on Apple Silicon.
+```sh
+make demo
+make test
+sh studies/reserve/local.sh example
+```
+
+For the receiver examples and benchmark, use CPython 3.11 on an Apple Silicon Mac. Install the locked dependencies and verify their notices.
 
 ```sh
 uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python --require-hashes --only-binary :all: -r locks/macos-arm64-cp311.txt
+.venv/bin/python tools/check_notices.py
+make test-replay
 make replay
 make cross-layer
-make test-replay
 ```
 
-Each run generates its own synthetic IQ and trains small models in memory. It needs no downloaded dataset, pretrained checkpoint, GPU or USRP.
+The clean channel should recover all 324 payloads. The noisy example compares conventional, CNN and Transformer channel estimates on the same samples. A separate MAC simulation weighs local repair, HARQ and new traffic. See the [expected output](examples/replay.expected) and [receiver guide](docs/implementation.md).
 
-## Reproduce the delivery benchmark
+## Reproduce the delivery experiment
 
-Which failed packets are worth a second decode? This experiment compares a learned lookup table, a quadratic logistic model and a 26 → 24 → 1 MLP. Each policy sees the same candidate correction, the same 26 features and the same budget. The C++ receiver runs from synthetic IQ through synchronization, channel estimation, LDPC, CRC and the optional retry.
-
-After installing the dependencies above, run the full study on an idle host with at least 40 GB of free disk space.
+Start in a fresh checkout after installation. Allow 90 GB of free disk space and several hours on an idle host. The command generates all IQ, trains the models, runs every policy in forward and reverse order and checks each decision against the transmitted bytes.
 
 ```sh
-make test-replication
-make reproduce
-cat build/reproduction/report/report.md
+sh studies/reproduce.sh
 ```
 
-The command generates the waveforms, trains the shared networks and all three selectors, calibrates their cutoffs, then seals them before the test. It runs 108 paced CPU replays and 54 fixed-cost replays. The paced section alone takes at least 21 minutes. The [reproduction guide](docs/reproduction.md) explains the data split, the reference checks and how to interpret a failed comparison.
+| Experiment | What it tests | Results |
+|---|---|---|
+| [Base](docs/reproduction.md) | A lookup table, quadratic model and one MLP use a fixed cutoff per model. | `build/reproduction/report/` |
+| [Reserve](studies/reserve/README.md) | All three scorers train on more data. Each uses a fixed cutoff and a shared estimate of the value of saving a retry. The neural scorer averages three MLPs. | `build/reserve-study/tables/` |
+| [Online](studies/online_budget/README.md) | The original MLP and quadratic model use observed failure rates to adjust their cutoffs. | `build/online-study/tables/` |
 
-For a shorter integration check, run `make reproduce-smoke`. For the full fixed-cost comparison alone, run `make reproduce-fixed REPRO_ROOT=build/fixed`. Only the full paced study can test local deadline gains.
+For a smaller check, run `make reproduce-smoke`. For a single full comparison, pass `base`, `reserve` or `online` to the script. Run `base` first. The [Mac timing diagnostics](studies/mac_timing/README.md) separately test thread placement and wake-up delays.
 
-## What to look for
+## Read the results
 
-**Receiver replay.** `make replay` sends 324 known payloads through a clean channel and verifies every bit. It then runs six paths on the same noisy IQ. The first three compare channel estimators without local retries. The last three keep the conventional front end fixed and compare a lookup table, a quadratic model and an MLP under one retry budget.
+Each full comparison replays 34,992 distinct payloads under three SNRs and two CPU loads. Two rounds produce 419,904 scheduled arrivals per policy. A delivery counts only when the CRC passes, the bytes match and the receiver finishes before the deadline. The fixed-cost replay isolates packet selection. The paced replay also measures queueing, CPU work and late completions.
 
-Read the `exact` column first. It counts payloads that pass CRC and match the transmitted bits. The `rescued` column counts the subset recovered by a local retry. A retry spends CPU time without taking another radio slot.
+See the [paired results](docs/validation.md), [earlier measurements](docs/results.md) and [online control results](studies/online_budget/RESULTS.md). The comparisons cover local retries. Neural channel estimation and simulated HARQ run in separate experiments.
 
-**Cross-layer replay.** `make cross-layer` simulates one user over 324 slots. It compares traffic with occasional gaps to a full arrival stream. The scheduler estimates the chances of local recovery and HARQ recovery, then weighs them against the cost of delaying new packets. A request only consumes a grant if feedback arrives before the scheduling cutoff.
+## Deployment
 
-See the [reference output](examples/replay.expected) and [implementation guide](docs/implementation.md) for the seeds, model shapes, budgets and source files. Run `make policies` for the nine standalone decision examples, including asynchronous timeout and fallback handling.
+The current benchmark runs on the host CPU. The next tests will measure GPU transfer and inference costs, then evaluate timing and carrier correction on the X310 FPGA.
 
-## Results and deployment
-
-In the [original CPU simulation and the rebuild](docs/results.md), the MLP delivered 212 and 205 more packets on time than the lookup table across 419,904 arrivals per policy. The margins over the quadratic model were 98 and 72. The second run failed the stability criterion against the quadratic model. With fixed service costs, both runs gave exactly 35 additional deliveries over the quadratic model and 96 over the table in 209,952 arrivals.
-
-The CPU owns the current receive loop. The diagram shows where selected work could move after profiling transfer costs and validating numerical agreement. GPU kernels and X310 FPGA images are outside this preview.
-
-![Proposed CPU, GPU and USRP X310 deployment](docs/deployment.svg)
+![CPU replay and planned GPU and X310 tests](docs/deployment.svg)
 
 [Sources and licensing](THIRD_PARTY.md)

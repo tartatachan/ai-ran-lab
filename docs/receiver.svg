@@ -1,54 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="heading desc">
-<title id="heading">Uplink receiver architecture</title>
-<desc id="desc">Conceptual overview of modules tested in single-user CPU simulations. A neural network can estimate the channel. If decoding fails, the controller uses predicted recovery benefits and resource constraints to decide whether to process the same samples again, request a retransmission or prioritize new data.</desc>
-<style>
-text{font-family:Arial,Helvetica,sans-serif;fill:#132E45;text-anchor:middle}
-.title{font-weight:700;font-size:56px;text-anchor:start}
-.head{font-weight:700;font-size:35px}
-.label{font-size:30px;font-weight:700}
-.state{fill:#365368;font-size:30px}
-.edge{stroke:#4a6276;stroke-linejoin:round;stroke-linecap:round;stroke-width:4;fill:none;marker-end:url(#arr)}
-</style>
-<defs><marker id="arr" viewBox="0 0 14 14" refX="13" refY="7" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path d="M0 0L14 7L0 14L3 7Z" fill="#4a6276"/></marker></defs>
-<rect width="1600" height="900" fill="white"/>
-<text class="title" x="68" y="89">Uplink receiver architecture</text>
-<path d="M68 132 H1532" stroke="#d8e1e9" stroke-width="2"/>
-<g id="signal-path">
-<text class="head" x="88" y="271" style="font-size:32px">I/Q</text>
-<path class="edge" d="M134 260H194"/>
-<rect x="200" y="183" width="380" height="154" rx="15" fill="#edf4ff" stroke="#4070ba" stroke-width="2.5"/>
-<text class="label" x="390" y="244" style="fill:#245a9f">Channel estimation</text>
-<text class="head" x="390" y="298" style="font-size:31px">Classical or neural</text>
-<path class="edge" d="M581 260H635"/>
-<rect x="641" y="196" width="318" height="128" rx="15" fill="#f4f7fa" stroke="#b5c5d2" stroke-width="2.5"/>
-<text class="head" x="800" y="251">Equalization</text>
-<text class="head" x="800" y="293">and decoding</text>
-<path class="edge" d="M960 260H1228"/>
-<text x="1095" y="236" style="font-size:27px;font-weight:bold;fill:#20745e">CRC passes</text>
-<text class="head" x="1380" y="272" style="font-size:34px">Deliver packet</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="680" viewBox="0 0 1480 680" role="img" aria-labelledby="title desc">
+<title id="title">Uplink receiver on the CPU</title>
+<desc id="desc">Synthetic samples pass through the conventional front end and LDPC. On a failed CRC, a shared network proposes a correction. A score, budget and deadline govern one local retry.</desc>
+<defs>
+  <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="13" refY="8" orient="auto">
+    <path fill="#456177" d="M0 1L14 8L0 15L4 8Z"/>
+  </marker>
+  <style>
+    text {font-family:Arial,Helvetica,sans-serif;font-size:34px;font-weight:600;fill:#173249;text-anchor:middle}
+    .heading {font-size:39px;font-weight:700;text-anchor:start}
+    .node {fill:#fff;stroke:#b1c5d2;stroke-width:2.5}
+    .learned {fill:#d7f4ed;stroke:#319780;stroke-width:2.5}
+    .policy {fill:#e0edff;stroke:#6392c9;stroke-width:2.5}
+    .future {fill:#fff;stroke:#8299b0;stroke-width:3;stroke-dasharray:10 8}
+    .link {fill:none;stroke:#456177;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
+    .label {font-size:30px;fill:#37536a}
+  </style>
+</defs>
+<rect width="1480" height="680" rx="24" fill="#f5f8fb"/>
+<text class="heading" x="48" y="71">1   Signal processing</text>
+<g transform="translate(48 114)"><rect class="node" width="289" height="132" rx="18"/>
+  <text x="144.5" y="77">Synthetic IQ</text>
 </g>
-<g id="control">
-<path class="edge" d="M800 325V431"/>
-<text x="825" y="388" style="text-anchor:start;fill:#9a5120;font-size:28px;font-weight:700">CRC fails</text>
-<text class="state" x="231" y="501">Channel quality and</text>
-<text class="state" x="231" y="541">decoder feedback</text>
-<path class="edge" d="M397 510H472"/>
-<rect x="478" y="437" width="644" height="146" rx="15" fill="#e6f6f3" stroke="#168477" stroke-width="2.5"/>
-<text class="label" x="800" y="495" style="fill:#076c62">AI for cross-layer control</text>
-<text class="head" x="800" y="549">Benefit and cost prediction</text>
-<text class="state" x="1369" y="501">MAC queue and</text>
-<text class="state" x="1369" y="541">compute budget</text>
-
-<path class="edge" d="M1203 510H1128"/>
+<g transform="translate(413 114)"><rect class="node" width="289" height="132" rx="18"/>
+  <text x="144.5" y="77">Sync and FFT</text>
 </g>
-<g id="actions">
-<path d="M800 584V636H300V661M800 636H1300V661" fill="none" stroke="#4a6276" stroke-width="4" stroke-linejoin="round"/>
-<path class="edge" d="M300 661V695"/><path class="edge" d="M800 636V695"/><path class="edge" d="M1300 661V695"/>
-<rect x="78" y="701" width="444" height="116" rx="13" fill="#f4f7fa" stroke="#b5c5d2" stroke-width="2"/>
-<rect x="578" y="701" width="444" height="116" rx="13" fill="#f4f7fa" stroke="#b5c5d2" stroke-width="2"/>
-<rect x="1078" y="701" width="444" height="116" rx="13" fill="#f4f7fa" stroke="#b5c5d2" stroke-width="2"/>
-<text x="300" y="771" class="head" style="font-size:32px">Retry decoding locally</text>
-<text x="800" y="771" class="head" style="font-size:32px">Request retransmission</text>
-<text x="1300" y="771" class="head" style="font-size:32px">Prioritize a new packet</text>
+<g transform="translate(778 114)"><rect class="node" width="289" height="132" rx="18"/>
+  <text x="144.5" y="55.5">LMMSE and</text>
+  <text x="144.5" y="98.5">equalization</text>
 </g>
+<g transform="translate(1143 114)"><rect class="node" width="289" height="132" rx="18"/>
+  <text x="144.5" y="77">LDPC and CRC</text>
+</g>
+<path class="link" d="M337 180h70"/>
+<path class="link" d="M702 180h70"/>
+<path class="link" d="M1067 180h70"/>
+<path class="link" d="M1288 246V439"/>
+<text class="label" x="1180" y="346">CRC fails</text>
+<text class="heading" x="48" y="387">2   Local recovery</text>
+<g transform="translate(1143 446)"><rect class="learned" width="289" height="140" rx="18"/>
+  <text x="144.5" y="59.5">Propose a</text>
+  <text x="144.5" y="102.5">correction</text>
+</g>
+<g transform="translate(778 446)"><rect class="learned" width="289" height="140" rx="18"/>
+  <text x="144.5" y="59.5">Score the</text>
+  <text x="144.5" y="102.5">retry</text>
+</g>
+<g transform="translate(413 446)"><rect class="policy" width="289" height="140" rx="18"/>
+  <text x="144.5" y="59.5">Check credit</text>
+  <text x="144.5" y="102.5">and time</text>
+</g>
+<g transform="translate(48 446)"><rect class="node" width="289" height="140" rx="18"/>
+  <text x="144.5" y="59.5">Retry once</text>
+  <text x="144.5" y="102.5">or stop</text>
+</g>
+<path class="link" d="M1143 516h-70"/>
+<path class="link" d="M778 516h-70"/>
+<path class="link" d="M413 516h-70"/>
 </svg>

@@ -1,0 +1,14 @@
+{
+  "version": "mac-host-1",
+  "reference": "04d7f799044b6c5080ce301e00efe60b9e718943",
+  "profiles": ["base", "worker", "adaptive"],
+  "old": [[672001,3,"normal"],[673001,3,"blocked"],[671001,5,"normal"],[672001,5,"blocked"],[673001,7,"normal"],[671001,7,"blocked"]],
+  "seeds": [771001,772001,773001],
+  "snr": [3,5,7], "cpu": ["normal","blocked"], "arms": ["Net","Quad"],
+  "radio": ["slow","mid","fast","wide"], "jam": ["clean","band","hop"],
+  "rounds": [1,2], "bootstrap": 20000, "rng": 674001, "deadline_ns": 1000000,
+  "traces": 36, "shard": 324, "period_ns": 1000000,
+  "primary": "Net-Quad",
+  "selection": ["unforced_first_late_plus_first_disagreements","unforced_timeouts","avg_absolute_run_p99_change_us","process_cpu_per_packet_us"],
+  "gate": "Each batch total, both load totals, both round totals, and the overall stratified paired 95 percent lower bound must be strictly positive."
+}

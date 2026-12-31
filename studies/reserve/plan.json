@@ -1,0 +1,17 @@
+{
+  "version": "reserve-1",
+  "reference": "04d7f799044b6c5080ce301e00efe60b9e718943",
+  "extra_train": [931001, 932001, 933001, 934001, 935001, 936001],
+  "seeds": [971001, 972001, 973001],
+  "snr": [3, 5, 7], "cpu": ["normal", "blocked"], "rounds": [1, 2],
+  "radio": ["slow", "mid", "fast", "wide"], "jam": ["clean", "band", "hop"],
+  "traces": 36, "shard": 324, "deadline_ns": 1000000,
+  "bootstrap": 20000, "rng": 674001,
+  "arms": ["Net", "Quad", "Table"], "policies": ["reserve", "static"],
+  "prior": [5, 24], "ridge": [2, 20, 80, 250],
+  "initializations": [625002, 625003, 625004], "epochs": 32,
+  "primary": "reserve Net minus reserve Quad on all paced arrivals",
+  "secondary": "reserve Net minus reserve Table and the within-model effect of replacing the static cut",
+  "gate": "All three batch totals, both load totals, both round totals and the pooled paired 95 percent lower bound must each exceed zero.",
+  "diagnostic": "Fixed service isolates selection. Report the same-count prefix, retry-only component and first-pass timing separately."
+}

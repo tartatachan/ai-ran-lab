@@ -10,7 +10,7 @@ from replication.bank import read,require,save,digest
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
 PKG=campaign.ROOT
-BANK=Path(os.environ["BUDGET_BANK"]).resolve()
+BANK=Path(os.environ.get("BUDGET_BANK", ROOT/"build/reproduction")).resolve()
 BUILD=ROOT/"build/online_budget"
 P=read(HERE/"plan.json")
 STEPS=P["steps"]

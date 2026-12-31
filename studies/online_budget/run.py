@@ -106,8 +106,8 @@ def smoke():
         raise AssertionError("truncated input accepted")
 
 
-def no_overlap(out):
-    cohorts=[(BANK,bank.ALL),(out,NEW)]
+def no_overlap(out,keys=NEW,extra=()):
+    cohorts=[(BANK,bank.ALL),*extra,(out,keys)]
     payloads=set()
     counts=[]
     for root,keys in cohorts:
@@ -122,7 +122,7 @@ def no_overlap(out):
     return counts
 
 
-def run_stage(root,stage,g,w,freeze):
+def run_stage(root,stage,g,w,freeze,*,order=order,sources=sources,execute=execute):
     dest=root/stage
     dest.mkdir()
     jobs=order(stage)
@@ -161,6 +161,14 @@ def run_stage(root,stage,g,w,freeze):
     finally:
         state["end"]=campaign.now()
         save(dest/"manifest.json",state)
+
+
+def review_inputs(root, frozen, g):
+    lock=validate()
+    require(lock==campaign.validate(BANK,g,36,raw=False) and lock["models"]==frozen["models"]
+            and lock["grant"]==frozen["grant"] and frozen["distinct"]==no_overlap(root),
+            "model or dataset mismatch")
+    return campaign.arrays(BANK), None
 
 
 def run(root,workers):

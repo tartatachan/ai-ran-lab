@@ -8,10 +8,10 @@ import numpy as np
 from replication import audit,bank,campaign,check,order as original,prior,replay,report,stats
 from replication.bank import digest,read,save,require
 from . import audit_policy
-from .run import P,BANK,NEW,order,filename,no_overlap,validate,sources
+from . import run as online
+from .run import P,BANK,filename
 
 N=36*324
-METHODS=[p+"_"+a for p,a in product(P["policies"],P["arms"])]
 CONTRASTS={"online":("online_Net","online_Quad"),"legacy":("legacy_Net","legacy_Quad"),
            "net_change":("online_Net","legacy_Net"),"quad_change":("online_Quad","legacy_Quad"),
            "vs_previous_quad":("online_Net","legacy_Quad")}
@@ -19,7 +19,8 @@ CLOCKS=("host","fixed")
 write=report.write_table
 
 
-def sealed(root):
+def sealed(root,study=online):
+    P,sources,order=study.P,study.sources,study.order
     token=digest(root/"freeze.json")
     progress=read(root/"progress.json")
     f=read(root/"freeze.json")
@@ -38,15 +39,13 @@ def sealed(root):
     return f,runs
 
 
-def collect(root,out,log):
-    frozen,runs=sealed(root)
+def collect(root,out,log,study=online):
+    P,NEW=study.P,study.NEW
+    methods=[p+"_"+a for p,a in product(P["policies"],P["arms"])]
+    frozen,runs=sealed(root,study)
     g=prior.parameters()
-    lock=validate()
-    require(lock==campaign.validate(BANK,g,36,raw=False) and lock["models"]==frozen["models"]
-            and lock["grant"]==frozen["grant"] and frozen["distinct"]==no_overlap(root),
-            "model or dataset mismatch")
-    w=campaign.arrays(BANK)
-    arrays={clock:{m:[] for m in METHODS} for clock in CLOCKS}
+    w,selector=study.review_inputs(root,frozen,g)
+    arrays={clock:{m:[] for m in methods} for clock in CLOCKS}
     jobs={clock:[] for clock in CLOCKS}
     scenarios=[]
     for s,db in NEW:
@@ -74,7 +73,7 @@ def collect(root,out,log):
                 require(rec["job"]==list(j) and rec["sha256"]==digest(path),"wrong job "+name)
                 snap=report.snapshot(path)
                 r,e,st=snap["rows"],snap["events"],rec["stats"]
-                y=audit_policy.check_job(r,e,st,(h,u),truth["tb"],a,p,load,host,w[a])
+                y=audit_policy.check_job(r,e,st,(h,u),truth["tb"],a,p,load,host,w[a],selector)
                 pred.setdefault(a,e["probability"].copy())
                 require(np.array_equal(pred[a],e["probability"]),"score changed across treatments")
                 method=p+"_"+a
@@ -101,12 +100,12 @@ def collect(root,out,log):
         for meth,v in arrays[k].items():
             arrays[k][meth]={f:np.stack([r[f] for r in v]).reshape(shape) for f in v[0]}
         for col in ("fail","possible","valid"):
-            base=arrays[k][METHODS[0]][col]
+            base=arrays[k][methods[0]][col]
             require(all(np.array_equal(v[col],base) for v in arrays[k].values()),"unmatched opportunities")
     return arrays,np.stack(scenarios),jobs
 
 
-def gate(rows):
+def gate(rows,P=P):
     required=["all","normal","blocked","round1","round2",*map(str,P["seeds"])]
     if not all(k in rows for k in required):
         return False
@@ -129,7 +128,10 @@ def costs(arms,host_jobs):
                    already_late=(v["before"]>=1_000_000).sum(),
                    peak_us=v["elapsed"].max()/1e3,late_retries=(late&take).sum(),
                    pre_rx_late_correct=((v["before"]>=1_000_000)&~fail&v["good"]).sum(),
-                   score_us=v["decision"][fail].mean(),retry_us=v["retry"][take].mean()/1e3,
+                   score_us=v["decision"][fail].mean(),
+                   score_p95_us=np.quantile(v["decision"][fail],.95,method="inverted_cdf"),
+                   score_p99_us=np.quantile(v["decision"][fail],.99,method="inverted_cdf"),
+                   retry_us=v["retry"][take].mean()/1e3,
                    decision_ms=v["decision"][fail].sum()/1e3,retry_ms=v["retry"].sum()/1e6,
                    thread_us=v["cpu"].mean()/1e3,process_cpu_us=np.mean([r["process_cpu_us"] for r in rows]),
                    repetition_p99_us=np.quantile(gaps,.99,method="inverted_cdf")/1e3)
@@ -153,14 +155,15 @@ def overlap(clock,tag,a,b,w):
                 prefix_gain=d.sum(),prefix_lo=lo,prefix_hi=hi)
 
 
-def interaction(clock,data,w):
+def interaction(clock,data,w,policies=P["policies"]):
+    a,b=policies
     # Marginal difference of the two same-model controller changes.
     def effect(k):
-        return (data["online_Net"][k].astype(int)-data["legacy_Net"][k]
-                -data["online_Quad"][k]+data["legacy_Quad"][k])
+        return (data[a+"_Net"][k].astype(int)-data[b+"_Net"][k]
+                -data[a+"_Quad"][k]+data[b+"_Quad"][k])
     change=effect("on")
     n=change.shape[0]*change.shape[1]
-    for metric,t in (("delivery",change),("rescue",change*data["online_Net"]["fail"]),
+    for metric,t in (("delivery",change),("rescue",change*data[a+"_Net"]["fail"]),
                      ("attempts",effect("take"))):
         lo,hi=np.percentile(w@t.sum((1,3)).ravel()/n,[2.5,97.5])
         yield dict(clock=clock,metric=metric,total=t.sum(),per_run=t.sum()/n,lo=lo,hi=hi)
@@ -173,7 +176,11 @@ def check_mask(mask,shape):
             and np.all(mask.sum(axis=-1)*36==shape[2]),"unexpected subgroup")
 
 
-def summarize(out,arrays,scenes,jobs):
+def summarize(out,arrays,scenes,jobs,study=online):
+    P=study.P
+    methods=[p+"_"+a for p,a in product(P["policies"],P["arms"])]
+    contrasts=getattr(study, "CONTRASTS", CONTRASTS)
+    gates=getattr(study, "GATES", P["policies"])
     weights={i:stats.weights(i) for i in (1,3)}
     summaries,pairs,diag,sens,joint=[],[],[],[],[]
     for k,data in arrays.items():
@@ -184,7 +191,7 @@ def summarize(out,arrays,scenes,jobs):
             s=slice(None) if cohort is None else slice(cohort,cohort+1)
             subset={m:{f:v[f][s][:,ix] for f in report.KEEP} for m,v in data.items()}
             valid=np.ones_like(scenes[s],bool) if cells is None else np.isin(scenes[s],cells)
-            mask=np.broadcast_to(valid[:,None],subset[METHODS[0]]["on"].shape)
+            mask=np.broadcast_to(valid[:,None],subset[methods[0]]["on"].shape)
             check_mask(mask,scopes[tag])
             figures={}
             for method,values in subset.items():
@@ -192,7 +199,7 @@ def summarize(out,arrays,scenes,jobs):
                 check.metric(r,int(np.prod(scopes[tag])))
                 figures[method]=r
                 summaries.append(dict(clock=k,group=name,method=method,**r))
-            for label,(a,b) in CONTRASTS.items():
+            for label,(a,b) in contrasts.items():
                 compare=stats.compare(subset[a],subset[b],mask,weights[len(mask)],not host and tag=="all")
                 row=dict(clock=k,group=name,contrast=label,a=a,b=b,**compare)
                 check.validate_pair(row,figures[a],figures[b],scopes[tag])
@@ -204,19 +211,19 @@ def summarize(out,arrays,scenes,jobs):
                     require(check.integers(row["by_run"])==per_job.tolist(),"job-level totals")
                     if host:
                         sens.append(dict(contrast=label,**stats.sensitivity(per_job)))
-        joint.extend(interaction(k,data,weights[3]))
-    require(len(summaries)==202*len(METHODS) and len(pairs)==202*len(CONTRASTS),"coverage")
+        joint.extend(interaction(k,data,weights[3],P["policies"]))
+    require(len(summaries)==202*len(methods) and len(pairs)==202*len(contrasts),"coverage")
     idx={(r["clock"],r["group"],r["contrast"]):r for r in pairs}
     require(len(idx)==len(pairs),"duplicate comparison")
     check.check_intervals(idx)
     verdict={}
-    for key in CONTRASTS:
+    for key in contrasts:
         records={r["group"]:r for r in pairs if r["clock"]=="host" and r["contrast"]==key}
-        if key in ("online","legacy"):
-            verdict[key]=gate(records)
+        if key in gates:
+            verdict[key]=gate(records,P)
         r=records["all"]
         print(key,r["total"],"rescue",r["rescue"],"first",r["first"],"CI",r["lo"],r["hi"],flush=True)
-    require(all(idx[k,"all","online"]["total"]-idx[k,"all","legacy"]["total"]
+    require(all(idx[k,"all",P["policies"][0]]["total"]-idx[k,"all",P["policies"][1]]["total"]
                 ==idx[k,"all","net_change"]["total"]-idx[k,"all","quad_change"]["total"]
                 for k in CLOCKS),"interaction totals")
     for key,table in (("summary",summaries),("pairs",pairs),("costs",list(costs(arrays["host"],jobs["host"]))),
@@ -225,7 +232,7 @@ def summarize(out,arrays,scenes,jobs):
     return verdict
 
 
-def main():
+def main(study=online):
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("root",type=Path)
     ap.add_argument("report",type=Path)
@@ -238,7 +245,8 @@ def main():
     log=dict(start=campaign.now(),status="running",probe={},scorers={f.name:digest(f) for f in scorers},
              runs={str(p.relative_to(root)):digest(p) for p in inputs})
     try:
-        log["gate"]=summarize(out,*collect(root,out,log))
+        log["gate"]=summarize(out,*collect(root,out,log,study),study=study)
+        sealed(root,study)
         require(all(digest(f)==log["scorers"][f.name] for f in scorers)
                 and all(digest(root/k)==v for k,v in log["runs"].items()),"review drift")
         log["tables"]={f.name:digest(f) for f in sorted(out.glob("*.csv"))}

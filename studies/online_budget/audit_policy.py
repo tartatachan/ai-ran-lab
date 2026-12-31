@@ -61,10 +61,12 @@ def admission(fail,take,need,slack,rejected,skipped,want):
     return charge,balance
 
 
-def inspect(r,e,ref,tb,arm,policy,load,host,w):
+def inspect(r,e,ref,tb,arm,policy,load,host,w,selector=None):
     h,u=ref
     busy=load=="blocked"
-    require(arm in P["arms"] and policy in P["policies"] and load in P["cpu"],"unknown policy")
+    require(load in P["cpu"],"unknown load")
+    if selector is None:
+        require(arm in P["arms"] and policy in P["policies"],"unknown policy")
     for left,right,cols in ((r,h,audit.COMMON+["nms","bp","llr","phase_score"]),
             (e,u,["x","feature","chosen","angle","request","candidate","primary","score","source","original"])):
         for k in cols:
@@ -78,8 +80,13 @@ def inspect(r,e,ref,tb,arm,policy,load,host,w):
             and np.isfinite(x).all() and np.all(x[:,16:20].sum(1)==1)
             and np.array_equal(x[:,16:20].argmax(1)+1,u["action"][fail]),"invalid candidate")
     value=e["probability"]
-    require(np.allclose(value[fail],scores(x,w).astype("<f4"),rtol=2e-6,atol=1e-6),"different score")
-    want=(wishes(fail,take,value,reference_scores(arm)) if policy=="online" else fail&(value>=w[1]))
+    if selector is None:
+        expected=scores(x,w).astype("<f4")
+        want=(wishes(fail,take,value,reference_scores(arm)) if policy=="online" else fail&(value>=w[1]))
+    else:
+        # Only contemporaneous observations and the executed-action log enter the auditor.
+        expected,want=selector(arm,policy,w,x,fail,take,value)
+    require(np.allclose(value[fail],expected,rtol=2e-6,atol=1e-6),"different score")
     charge,balance=admission(fail,take,e["need"],e["slack"],e["rejected"],e["skip_time"],want)
     if host:
         elapsed=r["ready"]-r["target"]
@@ -108,11 +115,11 @@ def inspect(r,e,ref,tb,arm,policy,load,host,w):
     return out
 
 
-def check_job(r,e,st,ref,tb,arm,policy,load,host,w):
+def check_job(r,e,st,ref,tb,arm,policy,load,host,w,selector=None):
     traces=len(tb)//324
     cfg=dict(count=len(tb),traces=traces,shard=324)
     timing=audit.reference_times(cfg,replay.reads(traces,True),True)
     audit.validate(r,st,cfg,True,timing,len(tb)*21,int(host))
     require(e.dtype==replay.EVENT and e.shape==r.shape and
             np.array_equal(r["sample_end"],r["block_end"]),"inconsistent replay")
-    return inspect(r,e,ref,tb,arm,policy,load,host,w)
+    return inspect(r,e,ref,tb,arm,policy,load,host,w,selector)

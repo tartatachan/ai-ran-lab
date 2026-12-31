@@ -8,7 +8,6 @@ from pathlib import Path
 
 SIZES={"host":419904,"fixed":209952}
 FILES=("summary","pairs","overlap","interaction","sensitivity","costs")
-MODELS=("online_Net","online_Quad","legacy_Net","legacy_Quad")
 HIDE={"trace_delta","rescue_trace","by_run","equal_trace"}
 
 
@@ -59,8 +58,22 @@ def audit(folder):
         check(digest(folder/(k+".csv"))==meta["tables"][k],"changed "+k)
     summary=unique(table(folder,"summary"),"clock","group","method")
     pairs=unique(table(folder,"pairs"),"clock","group","contrast")
-    check(len(summary)==808 and len(pairs)==1010,"missing endpoint")
+    reserve = meta["version"] == "reserve-1"
+    check(reserve or meta["version"] == "online-budget-1", "unknown study")
+    arms = ("Net", "Quad", "Table") if reserve else ("Net", "Quad")
+    controls = ("reserve", "static") if reserve else ("online", "legacy")
+    models = [p+"_"+a for p in controls for a in arms]
+    contrasts = {k:(k+"_Net",k+"_Quad") for k in controls}
+    contrasts.update({a.lower()+"_change":(controls[0]+"_"+a,controls[1]+"_"+a) for a in arms})
+    if reserve:
+        contrasts["vs_table"]=("reserve_Net","reserve_Table")
+    else:
+        contrasts["vs_previous_quad"]=("online_Net","legacy_Quad")
+    check(len(summary)==202*len(models) and len(pairs)==202*len(contrasts),"missing endpoint")
+    check(meta["origin"]=="synthetic" and meta["physical_ues"]==0 and len(set(meta["seeds"]))==3,
+          "wrong cohort")
     for (clock,key,contrast),r in pairs.items():
+        check((r["a"],r["b"])==contrasts[contrast],"unpaired methods")
         a,b=(summary[clock,key,r[k]] for k in ("a","b"))
         check(int(r["packets"])==int(a["packets"])==int(b["packets"]),"paired denominator")
         for delta,count in (("total","on"),("first","initial_on"),("rescue","rescued_on")):
@@ -68,7 +81,7 @@ def audit(folder):
         check(int(r["total"])==int(r["won"])-int(r["lost"])
             ==int(r["rescue"])+int(r["first"]),"decomposition")
     for clock,n in SIZES.items():
-        for m in MODELS:
+        for m in models:
             row=summary[clock,"all",m]
             check_counts(row,n)
             check(int(row["retries"])<=12*n//324,"excess retries")
@@ -80,9 +93,9 @@ def audit(folder):
                 for k in ("on","retries","timeouts","valid","correct","packets","rescued_on"):
                     check(int(row[k])==sum(int(summary[clock,str(s),m][k]) for s in group),
                           "subgroup mismatch "+k)
-    for policy in ("online","legacy"):
+    check(set(meta["gate"]) == set(contrasts if reserve else controls), "gate coverage")
+    for policy in meta["gate"]:
         r=pairs["host","all",policy]
-        check((r["a"],r["b"])==(policy+"_Net",policy+"_Quad"),"wrong control")
         required=["all","normal","blocked","round1","round2",*map(str,meta["seeds"])]
         passed=(0<float(r["lo"])<=float(r["hi"]) and
                 all(int(pairs["host",key,policy]["total"])>0 for key in required))

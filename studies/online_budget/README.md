@@ -66,4 +66,4 @@ sh "$s/local.sh" score "$t" "$t/report"
 
 Set BUDGET_BANK to a full original reproduction directory if it differs from build/reproduction. Choose an unused output directory each time. The full study generates three new cohorts, runs 144 serial paced and 72 fixed-cost replays, then audits every packet. The paced trials alone take at least 28 minutes. Avoid concurrent work during timing. A 324-packet smoke test checks causality and credit without testing statistical stability.
 
-The [reference results](RESULTS.md) include both the original and online controller on the same fresh waveforms. The [aggregate tables](results) contain no individual payloads, captured IQ or trained models.
+The [reference results](RESULTS.md) include both the original and online controller on the same fresh waveforms. The [aggregate tables](results/summary.csv) contain no individual payloads, captured IQ or trained models.

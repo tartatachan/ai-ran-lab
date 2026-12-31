@@ -1,0 +1,17 @@
+    macpace::Plan p;
+    assert(!p.permit(569999) && p.permit(570000));
+    assert(p.deadline(1000000, 430000)==520000);
+    assert(p.deadline(1000000, 310000)==420000);
+    assert(!p.permit(-5000000) && p.settle==16);
+    assert(!p.permit(500000) && p.settle==15);
+    assert(!p.permit(200000) && p.settle==16);
+    for (int i=0;i<16;++i) assert(!p.permit(800000));
+    assert(p.permit(800000));
+    p.observed(180000);
+    assert(p.guard==560000 && p.settle==0);
+    p.observed(180001);
+    assert(p.settle==16);
+    p.observed(9000000);
+    assert(p.guard==macpace::max_lead && !p.permit(810000));
+    for (int i=0;i<512;++i) p.observed(0);
+    assert(p.guard==macpace::min_lead);

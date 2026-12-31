@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="743" viewBox="0 0 1480 743" role="img" aria-labelledby="title desc">
+<title id="title">Comparing admission policies</title>
+<desc id="desc">One correction and 26 observations feed each scoring model in a separate replay. Every model uses both a static threshold and a shared opportunity price. All six arms face the same credit and time constraints.</desc>
+<defs>
+  <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="13" refY="8" orient="auto">
+    <path fill="#456177" d="M0 1L14 8L0 15L4 8Z"/>
+  </marker>
+  <style>
+    text {font-family:Arial,Helvetica,sans-serif;font-size:34px;font-weight:600;fill:#173249;text-anchor:middle}
+    .heading {font-size:39px;font-weight:700;text-anchor:start}
+    .node {fill:#fff;stroke:#b1c5d2;stroke-width:2.5}
+    .learned {fill:#d7f4ed;stroke:#319780;stroke-width:2.5}
+    .policy {fill:#e0edff;stroke:#6392c9;stroke-width:2.5}
+    .future {fill:#fff;stroke:#8299b0;stroke-width:3;stroke-dasharray:10 8}
+    .link {fill:none;stroke:#456177;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
+    .label {font-size:30px;fill:#37536a}
+  </style>
+</defs>
+<rect width="1480" height="743" rx="24" fill="#f5f8fb"/>
+<text class="heading" x="48" y="74">One failed decode, six replay paths</text>
+<g transform="translate(48 266)"><rect class="node" width="302" height="152" rx="18"/>
+  <text x="151" y="65.5">Correction and</text>
+  <text x="151" y="108.5">26 features</text>
+</g>
+<g transform="translate(448 124)"><rect class="learned" width="306" height="130" rx="18"/>
+  <text x="153" y="76">Lookup table</text>
+</g>
+<g transform="translate(448 277)"><rect class="learned" width="306" height="130" rx="18"/>
+  <text x="153" y="76">Quadratic</text>
+</g>
+<g transform="translate(448 430)"><rect class="learned" width="306" height="130" rx="18"/>
+  <text x="153" y="76">MLP ensemble</text>
+</g>
+<path class="link" d="M350 342H442"/>
+<path class="link" d="M398 342V189H442"/>
+<path class="link" d="M398 342V495H442"/>
+<path d="M754 189H810" fill="none" stroke="#456177" stroke-width="4"/>
+<path d="M754 342H810" fill="none" stroke="#456177" stroke-width="4"/>
+<path d="M754 495H810" fill="none" stroke="#456177" stroke-width="4"/>
+<path d="M810 189V495" fill="none" stroke="#456177" stroke-width="4"/>
+<g transform="translate(866 159)"><rect class="policy" width="274" height="138" rx="18"/>
+  <text x="137" y="58.5">Static</text>
+  <text x="137" y="101.5">threshold</text>
+</g>
+<g transform="translate(866 388)"><rect class="policy" width="274" height="138" rx="18"/>
+  <text x="137" y="58.5">Opportunity</text>
+  <text x="137" y="101.5">price</text>
+</g>
+<path class="link" d="M810 228H860"/>
+<path class="link" d="M810 457H860"/>
+<g transform="translate(1230 266)"><rect class="node" width="206" height="152" rx="18"/>
+  <text x="103" y="65.5">Retry</text>
+  <text x="103" y="108.5">or stop</text>
+</g>
+<path class="link" d="M1140 228H1333V260"/>
+<path class="link" d="M1140 457H1333V424"/>
+<g transform="translate(448 613)"><rect class="node" width="988" height="92" rx="18"/>
+  <text x="494" y="57">Same credit, retry cap and deadline</text>
+</g>
+<path class="link" d="M1405 613V424"/>
+</svg>
