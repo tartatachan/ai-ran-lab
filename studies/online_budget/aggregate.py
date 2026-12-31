@@ -41,11 +41,11 @@ def check_counts(r,n):
           "invalid delivery denominator")
     check(count("on")==count("rescued_on")+count("initial_on")
           and count("late_correct")==count("correct")-count("on")
-          and count("late_correct")<=count("timeouts")<=n and count("undetected")==0,
+          and count("late_correct")<=count("timeouts")<=n and 0<=count("undetected")<=count("valid")-count("correct"),
           "delivery reconciliation")
     check(count("rescued_on")<=count("saved")<=count("retries")<=count("fail")
           and float(r["low_us"])>=155,"retry consistency")
-    for k,number in {"bler_pct":100*(1-count("correct")/count("valid")),
+    for k,number in {"bler_pct":100*(1-(count("correct")+count("undetected"))/count("valid")),
                      "kbps":256*count("on")/n,"timeout_pct":100*count("timeouts")/n,
                      "charge_ms":(2*count("fail")+110*count("retries"))/1000}.items():
         check(isclose(float(r[k]),number,abs_tol=1e-9),"invalid "+k)
@@ -90,7 +90,7 @@ def audit(folder):
             if clock=="host":
                 groups.append(["round1","round2"])
             for group in groups:
-                for k in ("on","retries","timeouts","valid","correct","packets","rescued_on"):
+                for k in ("on","retries","timeouts","valid","correct","packets","rescued_on","undetected"):
                     check(int(row[k])==sum(int(summary[clock,str(s),m][k]) for s in group),
                           "subgroup mismatch "+k)
     check(set(meta["gate"]) == set(contrasts if reserve else controls), "gate coverage")

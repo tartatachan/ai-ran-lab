@@ -9,9 +9,37 @@ from replication.bank import save
 from .review import gate,overlap,interaction,CONTRASTS,sealed,check_mask
 from .setup import P
 from .decisions import classify
+from .audit_policy import verify_payloads
+from .aggregate import check_counts
 
 
 class PairedEndpoint(unittest.TestCase):
+    def test_crc_pass_with_wrong_bytes(self):
+        truth=np.zeros((4,32),dtype=np.uint8)
+        ref=dict(crc=np.array([1,1,1,0]),payload=truth.copy())
+        ref["payload"][:2,7]=1
+        measured={k:a.copy() for k,a in ref.items()}
+        primary=dict(primary=np.array([1,0,1,0]))
+        valid=np.ones(4,bool)
+        fail=primary["primary"]==0
+        take=np.array([False,True,False,False])
+        passed,good,possible=verify_payloads(measured,ref,primary,truth,valid,fail,take)
+        np.testing.assert_array_equal(passed,[1,1,1,0])
+        np.testing.assert_array_equal(good,[0,0,1,0])
+        self.assertFalse(possible.any())
+        measured["payload"][0,8]=1
+        with self.assertRaises(ValueError):
+            verify_payloads(measured,ref,primary,truth,valid,fail,take)
+
+    def test_undetected_is_not_delivery(self):
+        r=dict(packets=4,valid=4,correct=1,on=1,rescued_on=0,initial_on=1,undetected=2,
+               retries=1,fail=2,saved=0,late_correct=0,timeouts=0,low_us=155,
+               bler_pct=25,kbps=64,timeout_pct=0,charge_ms=.114)
+        check_counts(r,4)
+        for change in ({"undetected":0},{"bler_pct":75},{"on":3},{"undetected":-1}):
+            with self.assertRaises(ValueError):
+                check_counts({**r,**change},4)
+
     def test_rejection_attribution(self):
         failed=np.zeros(324,bool)
         failed[:3]=True

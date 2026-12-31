@@ -61,6 +61,21 @@ def admission(fail,take,need,slack,rejected,skipped,want):
     return charge,balance
 
 
+def verify_payloads(r,h,u,tb,valid,fail,take):
+    """An undetected block error must agree with the dense reference byte for byte."""
+    passed=valid&(r["crc"]==1)
+    exact=(r["payload"]==tb).all(1)
+    good=passed&exact
+    possible=(h["crc"]==1)&(h["payload"]==tb).all(1)&fail
+    require(np.array_equal(r["crc"],np.where(take,h["crc"],u["primary"]))
+            and np.array_equal(r["payload"][take|~fail],h["payload"][take|~fail])
+            and np.array_equal(take&good,possible&take)
+            and np.array_equal(passed&~good,
+                valid&(take|~fail)&(h["crc"]==1)&(h["payload"]!=tb).any(1)),
+            "unverified delivery")
+    return passed,good,possible
+
+
 def inspect(r,e,ref,tb,arm,policy,load,host,w,selector=None):
     h,u=ref
     busy=load=="blocked"
@@ -97,13 +112,7 @@ def inspect(r,e,ref,tb,arm,policy,load,host,w,selector=None):
         elapsed=audit.fixed_clock(fail,take,busy)
         require(np.array_equal(e["slack"][fail],
             (L["deadline_ns"]-elapsed+take*L["retry_ns"])[fail]),"fixed clock")
-    passed=valid&(r["crc"]==1)
-    good=passed&(r["payload"]==tb).all(1)
-    possible=(h["crc"]==1)&(h["payload"]==tb).all(1)&fail
-    require(np.array_equal(r["crc"],np.where(take,h["crc"],u["primary"]))
-            and np.array_equal(r["payload"][take|~fail],h["payload"][take|~fail])
-            and np.array_equal(take&good,possible&take)
-            and not np.any(valid&~fail&~good),"unverified delivery")
+    passed,good,possible=verify_payloads(r,h,u,tb,valid,fail,take)
     late=elapsed>=L["deadline_ns"]
     out=dict(valid=valid,fail=fail,possible=possible,take=take,timedout=late,passed=passed,good=good,
              on=good&~late,charge=charge,balance=balance,elapsed=elapsed)

@@ -49,6 +49,12 @@ For a smaller check, run `make reproduce-smoke`. For a single full comparison, p
 
 Each full comparison replays 34,992 distinct payloads under three SNRs and two CPU loads. Two rounds produce 419,904 scheduled arrivals per policy. A delivery counts only when the CRC passes, the bytes match and the receiver finishes before the deadline. The fixed-cost replay isolates packet selection. The paced replay also measures queueing, CPU work and late completions.
 
+Verify the bundled aggregate results with `python3 tools/results.py`. After a full run, compare your regenerated IQ, model hashes and fixed-cost outcomes with the reference.
+
+```sh
+.venv/bin/python tools/results.py build/verified --from-build build --compare docs/evidence
+```
+
 See the [paired results](docs/validation.md), [earlier measurements](docs/results.md) and [online control results](studies/online_budget/RESULTS.md). The comparisons cover local retries. Neural channel estimation and simulated HARQ run in separate experiments.
 
 ## Deployment

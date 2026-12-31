@@ -44,17 +44,28 @@ def inspect(root,out):
     stage=root.parent/"host"
     require(digest(stage/"manifest.json")==report["runs"]["host/manifest.json"],"changed jobs")
     records=json.loads((stage/"manifest.json").read_text())["records"]
+    freeze=root.parent/"freeze.json"
+    require(digest(freeze)==report["runs"]["freeze.json"],"changed input manifest")
+    inputs=json.loads(freeze.read_text())["inputs"]
     values={}
     for j in jobs:
         key=tuple(j[k] for k in ("seed","snr","load","arm","rep"))
         name="-".join(j[k] for k in ("seed","snr","load","policy","arm","rep"))+".npz"
         path=stage/name
-        require(digest(path)==records[name]["sha256"] and int(j["undetected"])==0,"unverified job")
+        require(digest(path)==records[name]["sha256"],"unverified job")
+        seed,db=int(j["seed"]),int(j["snr"])
+        truth=root.parent/f"iq/{seed}-{db}/truth.npz"
+        require(digest(truth)==inputs[str((seed,db))]["truth.npz"],"changed payloads")
+        with np.load(truth,allow_pickle=False) as z:
+            tb=z["tb"]
         with np.load(path,allow_pickle=False) as z:
             r,e=z["rows"],z["events"]
         fail=(r["status"]==0)&(e["primary"]==0)
         take=e["action"]>0
-        on=take&(r["crc"]==1)&(r["ready"]-r["target"]<1000000)
+        passed=(r["status"]==0)&(r["crc"]==1)
+        exact=(r["payload"]==tb).all(1)
+        require(int((passed&~exact).sum())==int(j["undetected"]),"unverified CRC misses")
+        on=take&passed&exact&(r["ready"]-r["target"]<1000000)
         require(on.sum()==int(j["rescued_on"]) and take.sum()==int(j["retries"]),"count mismatch")
         d=dict(fail=fail,take=take,on=on,prior=cumulative(take)-take)
         if j["policy"]=="online":
