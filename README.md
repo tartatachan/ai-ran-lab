@@ -65,4 +65,6 @@ The current benchmark runs on the host CPU. The next tests will measure GPU tran
 
 ![CPU replay and planned GPU and X310 tests](docs/deployment.svg)
 
-[Sources and licensing](THIRD_PARTY.md)
+## License
+
+AI-RAN Lab is licensed under the [Apache License, Version 2.0](LICENSE) (`Apache-2.0`). See [Sources and licensing](THIRD_PARTY.md) for third-party licenses and notices.

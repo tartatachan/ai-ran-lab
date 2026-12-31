@@ -1,6 +1,6 @@
 # Sources and licensing
 
-AI-RAN Lab maintains this local 0.4 review candidate. The project license and public release are pending approval. The notices for dependencies apply to those components.
+The original code and documentation in AI-RAN Lab use the [Apache License, Version 2.0](LICENSE). The license text matches the [Apache Software Foundation’s published version](https://www.apache.org/licenses/LICENSE-2.0.txt). Third-party dependencies retain their own licenses and notices.
 
 ## Project code
 
